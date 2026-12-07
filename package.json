@@ -1,7 +1,7 @@
 {
   "name": "harness-exploration",
   "version": "0.0.1",
-  "description": "An exploratory agent harness.",
+  "description": "An exploratory local-first 8-component agent harness and web workbench.",
   "homepage": "https://github.com/Westbrook/harness-exploration#readme",
   "bugs": {
     "url": "https://github.com/Westbrook/harness-exploration/issues"
@@ -13,8 +13,39 @@
   "license": "MIT",
   "author": "Westbrook Johnson",
   "type": "module",
-  "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "concurrently \"tsx watch src/server/index.ts\" \"vite\"",
+    "build": "tsc -p tsconfig.server.json && vite build",
+    "start": "node dist/server/server/index.js",
+    "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "verify": "npm run typecheck && npm run lint && npm run test:unit && npm run build && npm run test:e2e",
+    "test": "npm run verify"
+  },
+  "dependencies": {
+    "@en-reve/elements": "file:vendor/en-reve/en-reve-elements-0.1.0.tgz",
+    "@en-reve/primitives": "file:vendor/en-reve/en-reve-primitives-0.1.0.tgz",
+    "@en-reve/styles": "file:vendor/en-reve/en-reve-styles-0.1.0.tgz",
+    "@en-reve/tokens": "file:vendor/en-reve/en-reve-tokens-0.1.0.tgz",
+    "better-sqlite3": "latest",
+    "lit": "latest",
+    "ollama": "latest",
+    "signal-polyfill": "latest",
+    "signal-utils": "latest"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "latest",
+    "@biomejs/biome": "latest",
+    "@playwright/test": "latest",
+    "@types/better-sqlite3": "latest",
+    "@types/node": "latest",
+    "concurrently": "latest",
+    "tsx": "latest",
+    "typescript": "latest",
+    "vite": "latest",
+    "vitest": "latest"
   }
 }

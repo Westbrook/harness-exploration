@@ -30,7 +30,7 @@ logs/
 
 # Dependencies & Build Outputs
 node_modules/
-vendor/
+data/
 venv/
 .venv/
 __pycache__/
@@ -38,4 +38,5 @@ dist/
 build/
 out/
 coverage/
+test-results/
 
