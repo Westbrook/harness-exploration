@@ -14,7 +14,7 @@
   "author": "Westbrook Johnson",
   "type": "module",
   "scripts": {
-    "dev": "concurrently \"tsx --env-file-if-exists=.env watch src/server/index.ts\" \"vite\"",
+    "dev": "concurrently \"tsx watch --env-file-if-exists=.env src/server/index.ts\" \"vite\"",
     "build": "tsc -p tsconfig.server.json && vite build",
     "start": "node --env-file-if-exists=.env dist/server/server/index.js",
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.web.json --noEmit",
