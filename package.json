@@ -1,0 +1,20 @@
+{
+  "name": "harness-exploration",
+  "version": "0.0.1",
+  "description": "An exploratory agent harness.",
+  "homepage": "https://github.com/Westbrook/harness-exploration#readme",
+  "bugs": {
+    "url": "https://github.com/Westbrook/harness-exploration/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Westbrook/harness-exploration.git"
+  },
+  "license": "MIT",
+  "author": "Westbrook Johnson",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}

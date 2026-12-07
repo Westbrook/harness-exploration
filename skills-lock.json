@@ -1,0 +1,27 @@
+{
+  "skills": {
+    "en-reve-accessibility": {
+      "computedHash": "06d3a4dc0c40165400b125ae570c28e9ee4aa50a2433c25611c9cb59f7e4a24b",
+      "source": "../en-reve/skills/en-reve-accessibility",
+      "sourceType": "local"
+    },
+    "en-reve-app": {
+      "computedHash": "b1fff27acfab4f320f39027ad0b7bd97ed37f48b18a0475dab04cd989b03487e",
+      "source": "../en-reve/skills/en-reve-app",
+      "sourceType": "local"
+    },
+    "en-reve-consume": {
+      "computedHash": "f20a2612a723b90d66999a9209290771979ac973b9c490c8463662c6cfcb2806",
+      "source": "../en-reve/skills/en-reve-consume",
+      "sourceType": "local"
+    },
+    "modern-web-guidance": {
+      "commit": "583b65a74d801452949eee62242c1e432b804b1e",
+      "computedHash": "43dcfbde51ea1f9a77ba9bc5ff3ab80bd7326fcc3a2551e0a06b8e99643f0fbd",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
