@@ -13,6 +13,7 @@ import type {
 export interface ServerMetaResponse {
   modelTag: string;
   modelClientMode: "ollama" | "stub";
+  activeRunId: string | null;
   defaults: ComponentBudgetConfig;
   ceilings: ComponentBudgetConfig;
   starterPrompts: StarterPromptEntry[];
@@ -42,6 +43,7 @@ export interface ApiClient {
   getRunDetail(runId: string): Promise<RunDetailResponse>;
   sendTurn(runId: string, message: string): Promise<void>;
   cancelRun(runId: string): Promise<void>;
+  cancelActiveRun(): Promise<{ cancelled: boolean; runId: string | null }>;
   saveMemorySnapshot(runId: string, name?: string): Promise<SnapshotWithFiles>;
   fetchEventsAfterSeq(runId: string, afterSeq: number): Promise<TrajectoryEvent[]>;
 }
@@ -124,6 +126,13 @@ export class HttpApiClient implements ApiClient {
     await jsonRequest<{ cancelled: boolean }>(`/api/runs/${encodeURIComponent(runId)}/cancel`, {
       method: "POST",
     });
+  }
+
+  async cancelActiveRun(): Promise<{ cancelled: boolean; runId: string | null }> {
+    return await jsonRequest<{ cancelled: boolean; runId: string | null }>(
+      "/api/runs/active/cancel",
+      { method: "POST" },
+    );
   }
 
   async saveMemorySnapshot(runId: string, name?: string): Promise<SnapshotWithFiles> {

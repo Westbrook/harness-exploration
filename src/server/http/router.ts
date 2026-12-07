@@ -100,10 +100,21 @@ export function createHarnessServer(deps: HttpServerDependencies): http.Server {
         sendJson(res, 200, {
           modelTag: deps.config.ollamaModel,
           modelClientMode: deps.config.modelClientMode,
+          activeRunId: deps.activeRunGuard.activeRunId,
           defaults: deps.config.defaults,
           ceilings: deps.config.ceilings,
           starterPrompts: deps.starterPrompts,
         });
+        return;
+      }
+
+      // Force-cancel whichever run is currently active
+      if (method === "POST" && pathname === "/api/runs/active/cancel") {
+        const cancelledRunId = deps.activeRunGuard.forceCancelActive();
+        if (cancelledRunId) {
+          deps.store.updateRunStatus(cancelledRunId, "cancelled", true);
+        }
+        sendJson(res, 200, { cancelled: cancelledRunId !== null, runId: cancelledRunId });
         return;
       }
 
@@ -212,6 +223,7 @@ export function createHarnessServer(deps: HttpServerDependencies): http.Server {
         if (deps.activeRunGuard.activeRunId !== null) {
           sendJson(res, 409, {
             error: `Run ${deps.activeRunGuard.activeRunId} is currently active`,
+            activeRunId: deps.activeRunGuard.activeRunId,
           });
           return;
         }
@@ -236,6 +248,10 @@ export function createHarnessServer(deps: HttpServerDependencies): http.Server {
       if (method === "POST" && cancelMatch) {
         const runId = decodeURIComponent(cancelMatch[1]);
         const cancelled = deps.activeRunGuard.cancel(runId);
+        if (cancelled) {
+          deps.activeRunGuard.release(runId);
+          deps.store.updateRunStatus(runId, "cancelled", true);
+        }
         sendJson(res, 200, { cancelled, runId });
         return;
       }

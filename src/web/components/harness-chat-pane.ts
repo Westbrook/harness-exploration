@@ -1,6 +1,8 @@
 import "@en-reve/elements/define/alert.js";
 import "@en-reve/elements/define/button.js";
 import "@en-reve/elements/define/chat-message.js";
+import "@en-reve/elements/define/textarea.js";
+import "@en-reve/elements/define/toolbar.js";
 import { css, html, LitElement, nothing } from "lit";
 import type { StarterPromptEntry } from "../../shared/types.js";
 import type { RunStore } from "../state/run-store.js";
@@ -20,6 +22,16 @@ export class HarnessChatPane extends LitElement {
       padding: 0.75rem;
       box-sizing: border-box;
       gap: 0.75rem;
+      color: var(--en-color-text);
+      background: var(--en-color-canvas);
+    }
+
+    .pane {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      gap: 0.75rem;
+      min-height: 0;
     }
 
     .messages {
@@ -28,10 +40,10 @@ export class HarnessChatPane extends LitElement {
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 0.5rem;
-      border-radius: 6px;
-      border: 1px solid var(--en-color-border-subtle, #d1d5db);
-      background: var(--en-color-surface-default, #ffffff);
+      padding: 0.75rem;
+      border-radius: var(--en-surface-radius, 8px);
+      border: 1px solid var(--en-surface-border-color);
+      background: var(--en-color-surface);
     }
 
     .starters {
@@ -46,29 +58,28 @@ export class HarnessChatPane extends LitElement {
       gap: 0.5rem;
     }
 
-    textarea {
+    en-textarea {
       width: 100%;
-      box-sizing: border-box;
-      min-height: 4.5rem;
-      padding: 0.6rem;
-      border-radius: 6px;
-      border: 1px solid var(--en-color-border-default, #9ca3af);
-      font: inherit;
-      color: var(--en-color-text-default, #111827);
-      background: var(--en-color-surface-default, #ffffff);
     }
 
     .composer-actions {
       display: flex;
       gap: 0.5rem;
       align-items: center;
-      justify-content: flex-end;
+      justify-content: space-between;
+      flex-wrap: wrap;
     }
 
     .empty-state {
-      color: var(--en-color-text-muted, #4b5563);
+      color: var(--en-color-text-muted);
       font-size: 0.9rem;
       margin: 0.5rem 0;
+    }
+
+    .alert-actions {
+      margin-top: 0.5rem;
+      display: flex;
+      gap: 0.5rem;
     }
   `;
 
@@ -108,15 +119,39 @@ export class HarnessChatPane extends LitElement {
     await this.store.sendMessage(text);
   }
 
+  #onPromptInput(e: Event): void {
+    const target = e.target as HTMLElement & { value?: string };
+    this.draft = target.value ?? "";
+  }
+
+  #emitClearAndRetry(): void {
+    this.dispatchEvent(
+      new CustomEvent("harness-clear-and-retry", {
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  #emitForceCancelActive(): void {
+    this.dispatchEvent(
+      new CustomEvent("harness-force-cancel-active", {
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
   override render() {
     const store = this.store;
     if (!store) {
-      return html`<p>No active run.</p>`;
+      return html`<p class="empty-state">No active run.</p>`;
     }
     const turns = store.turns.get();
     const busy = store.busy.get();
     const error = store.error.get();
     const snap = store.snapshot.get();
+    const isActiveRunConflict = Boolean(error?.includes("is currently active"));
 
     const matchingStarters = this.starterPrompts.filter(
       (s) => !snap || s.snapshotName === snap.name || snap.name.startsWith(s.level),
@@ -124,8 +159,27 @@ export class HarnessChatPane extends LitElement {
     const chips = matchingStarters.length > 0 ? matchingStarters : this.starterPrompts.slice(0, 3);
 
     return html`
-      <section aria-label="Live Agent Chat" style="display:flex;flex-direction:column;height:100%;gap:0.75rem;">
-        ${error ? html`<en-alert open variant="danger">${error}</en-alert>` : nothing}
+      <section class="pane" aria-label="Live Agent Chat">
+        ${
+          error
+            ? html`
+                <en-alert open variant="danger">
+                  <div>${error}</div>
+                  ${
+                    isActiveRunConflict
+                      ? html`
+                          <div class="alert-actions">
+                            <en-button size="sm" @click=${this.#emitForceCancelActive}>
+                              Force cancel active run
+                            </en-button>
+                          </div>
+                        `
+                      : nothing
+                  }
+                </en-alert>
+              `
+            : nothing
+        }
 
         <div class="messages" role="log" aria-live="polite" aria-label="Conversation transcript">
           ${
@@ -183,30 +237,38 @@ export class HarnessChatPane extends LitElement {
         }
 
         <div class="composer">
-          <label for="chat-prompt-input" class="empty-state" style="margin:0;">Prompt</label>
-          <textarea
+          <en-textarea
             id="chat-prompt-input"
+            label="Prompt"
             placeholder="Ask the agent something to inspect all 8 harness components..."
+            rows="3"
             .value=${this.draft}
             ?disabled=${busy}
-            @input=${(e: Event) => {
-              this.draft = (e.target as HTMLTextAreaElement).value;
-            }}
+            @en-input=${this.#onPromptInput}
+            @en-change=${this.#onPromptInput}
             @keydown=${(e: KeyboardEvent) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
                 void this.#submit();
               }
             }}
-          ></textarea>
+          ></en-textarea>
+
           <div class="composer-actions">
-            ${
-              busy
-                ? html`
-                    <en-button @click=${() => void store.cancel()}>Cancel turn</en-button>
-                  `
-                : nothing
-            }
+            <en-toolbar label="Run controls">
+              <en-button size="sm" @click=${this.#emitClearAndRetry}>
+                Clear &amp; Retry
+              </en-button>
+              ${
+                busy
+                  ? html`
+                      <en-button size="sm" @click=${() => void store.cancel()}>
+                        Cancel turn
+                      </en-button>
+                    `
+                  : nothing
+              }
+            </en-toolbar>
             <en-button
               variant="primary"
               ?disabled=${busy || this.draft.trim() === ""}

@@ -138,6 +138,28 @@ describe("HTTP/SSE Router", () => {
         body: JSON.stringify({ name: "Promoted Memory" }),
       });
       expect(memRes.status).toBe(201);
+
+      // Start a slow turn, confirm 409 conflict, then force-cancel via /api/runs/active/cancel
+      const slowRes = await fetch(`${base}/api/runs/${run.runId}/turns`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Hold on [slow-cancel]" }),
+      });
+      expect(slowRes.status).toBe(202);
+      await new Promise((r) => setTimeout(r, 50));
+
+      const conflictRes = await fetch(`${base}/api/runs/${run.runId}/turns`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Another turn" }),
+      });
+      expect(conflictRes.status).toBe(409);
+
+      const forceCancelRes = await fetch(`${base}/api/runs/active/cancel`, { method: "POST" });
+      expect(forceCancelRes.status).toBe(200);
+      const fcJson = (await forceCancelRes.json()) as { cancelled: boolean; runId: string | null };
+      expect(fcJson.cancelled).toBe(true);
+      expect(fcJson.runId).toBe(run.runId);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
       db.close();

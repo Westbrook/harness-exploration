@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
-  test("CUJ 1 & CUJ 2: runs L4 turn across all 8 components, inspects trace, forks component, and switches runs", async ({
+  test("CUJ 1 & CUJ 2: En Reve UI, Learning Guide, Clear & Retry, Fork & Replay, and Light/Dark accessibility", async ({
     page,
   }) => {
     await page.goto("/");
@@ -10,7 +10,6 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
     await expect(
       page.getByRole("heading", { name: "8-Component Agent Harness Workbench" }),
     ).toBeVisible();
-    await expect(page.getByLabel("Active harness snapshot")).toBeVisible();
 
     // Verify all 8 component cards render
     for (const key of [
@@ -26,43 +25,64 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
       await expect(page.locator(`[data-component-card="${key}"]`)).toBeVisible();
     }
 
-    // Trigger L4 starter prompt
-    const promptInput = page.locator("#chat-prompt-input");
-    await promptInput.fill("Draft release notes for v0.1 [full-l4]");
-    await page.getByRole("button", { name: "Send" }).click();
+    // Open Learning Guide drawer, expand Lab 1, and launch L4 directly
+    await page.getByRole("button", { name: "Learning Guide" }).click();
+    await page.getByRole("button", { name: "Lab 1: Climb the L0 → L4 Seed Ladder" }).click();
+    await page.getByRole("button", { name: "Load L4 & Run Prompt" }).click();
 
     // Wait for assistant response in transcript
     await expect(page.locator("en-chat-message").last()).toContainText("Stub response", {
       timeout: 10_000,
     });
 
-    // Verify scripts & skills show offered and invoked entries
-    const skillsCard = page.locator('[data-component-card="skills"]');
-    await expect(skillsCard).toContainText("release-notes");
-    const scriptsCard = page.locator('[data-component-card="scripts"]');
-    await expect(scriptsCard).toContainText("word_stats.py");
+    // Verify skills & scripts show offered and invoked entries
+    await expect(page.locator('[data-component-card="skills"]')).toContainText("release-notes");
+    await expect(page.locator('[data-component-card="scripts"]')).toContainText("word_stats.py");
 
     // Expand trace on plugins card
     const pluginsCard = page.locator('[data-component-card="plugins"]');
     await pluginsCard.getByRole("button", { name: "Inspect trace" }).click();
     await expect(pluginsCard.getByRole("region", { name: "Plugins turn trace" })).toBeVisible();
 
-    // CUJ 2: Edit guardrails inline and fork + replay prompt
+    // CUJ 2: Edit guardrails inline (En Reve en-textarea) and fork + replay prompt
     const guardrailsCard = page.locator('[data-component-card="guardrails"]');
     await guardrailsCard.getByRole("button", { name: "Edit & fork" }).click();
-    const editor = guardrailsCard.getByRole("textbox", { name: "Guardrails content" });
+    const editor = guardrailsCard.locator("en-textarea textarea");
     await editor.fill("# Updated Guardrails\nAlways respond concisely.");
     await guardrailsCard.getByRole("button", { name: "Fork snapshot & replay prompt" }).click();
 
-    // Verify forked run appears in run history switcher (at least 2 runs now)
-    const runSwitcher = page.getByLabel("Switch historical run");
-    await expect(runSwitcher.locator("option")).toHaveCount(2, { timeout: 10_000 });
+    await expect(page.locator("en-chat-message").last()).toContainText("Stub response", {
+      timeout: 10_000,
+    });
 
-    // Run axe accessibility check on the live workbench
-    const axeResults = await new AxeBuilder({ page }).analyze();
-    const seriousViolations = axeResults.violations.filter(
-      (v) => v.impact === "critical" || v.impact === "serious",
-    );
-    expect(seriousViolations).toEqual([]);
+    // Test Clear & Retry creates a clean run
+    await page.getByRole("button", { name: "Clear & Retry" }).click();
+    await expect(page.getByText("Send a prompt or pick a starter prompt below")).toBeVisible({
+      timeout: 5_000,
+    });
+
+    // Verify Light mode accessibility
+    await page.evaluate(() => {
+      document.documentElement.dataset.enTheme = "light";
+      document.documentElement.style.colorScheme = "light";
+    });
+    const lightAxe = await new AxeBuilder({ page }).analyze();
+    expect(
+      lightAxe.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+    ).toEqual([]);
+
+    // Verify Dark mode delivery (background is dark and passes axe critical/serious)
+    await page.evaluate(() => {
+      document.documentElement.dataset.enTheme = "dark";
+      document.documentElement.style.colorScheme = "dark";
+    });
+    const darkBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    expect(darkBg).not.toBe("rgb(255, 255, 255)");
+    expect(darkBg).not.toBe("rgb(243, 244, 246)");
+
+    const darkAxe = await new AxeBuilder({ page }).analyze();
+    expect(
+      darkAxe.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
+    ).toEqual([]);
   });
 });

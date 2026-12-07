@@ -49,6 +49,7 @@ function makeFakeApi(
     getRunDetail: async (runId: string) => detailByRun[runId],
     sendTurn: async () => {},
     cancelRun: async () => {},
+    cancelActiveRun: async () => ({ cancelled: false, runId: null }),
     saveMemorySnapshot: async () => {
       throw new Error("not used");
     },

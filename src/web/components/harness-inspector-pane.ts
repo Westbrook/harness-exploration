@@ -18,6 +18,8 @@ export class HarnessInspectorPane extends LitElement {
       overflow-y: auto;
       padding: 0.75rem;
       box-sizing: border-box;
+      color: var(--en-color-text);
+      background: var(--en-color-canvas);
     }
 
     .metrics-bar {
@@ -25,10 +27,11 @@ export class HarnessInspectorPane extends LitElement {
       flex-wrap: wrap;
       gap: 0.5rem;
       align-items: center;
-      padding: 0.5rem 0.75rem;
-      border-radius: 6px;
-      border: 1px solid var(--en-color-border-subtle, #d1d5db);
-      background: var(--en-color-surface-subtle, #f9fafb);
+      padding: 0.6rem 0.75rem;
+      border-radius: var(--en-surface-radius, 8px);
+      border: 1px solid var(--en-surface-border-color);
+      background: var(--en-color-surface);
+      color: var(--en-color-text);
       font-size: 0.82rem;
     }
 

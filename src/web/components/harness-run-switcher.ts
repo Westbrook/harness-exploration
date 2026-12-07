@@ -1,3 +1,5 @@
+import "@en-reve/elements/define/select.js";
+import "@en-reve/elements/define/select-option.js";
 import { css, html, LitElement } from "lit";
 import type { RunRecord } from "../../shared/types.js";
 
@@ -10,25 +12,12 @@ export class HarnessRunSwitcher extends LitElement {
 
   static styles = css`
     :host {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      display: block;
+      min-width: 13rem;
     }
 
-    label {
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-
-    select {
-      font: inherit;
-      font-size: 0.85rem;
-      padding: 0.35rem 0.5rem;
-      border-radius: 5px;
-      border: 1px solid var(--en-color-border-default, #9ca3af);
-      background: var(--en-color-surface-default, #ffffff);
-      color: var(--en-color-text-default, #111827);
-      max-width: 16rem;
+    en-select {
+      width: 100%;
     }
   `;
 
@@ -37,7 +26,11 @@ export class HarnessRunSwitcher extends LitElement {
   busy = false;
 
   #onChange(e: Event): void {
-    const runId = (e.target as HTMLSelectElement).value;
+    const target = e.target as HTMLElement & { value?: string };
+    const runId = target.value ?? "";
+    if (!runId || runId === this.activeRunId) {
+      return;
+    }
     this.dispatchEvent(
       new CustomEvent<{ runId: string }>("harness-select-run", {
         detail: { runId },
@@ -49,22 +42,21 @@ export class HarnessRunSwitcher extends LitElement {
 
   override render() {
     return html`
-      <label for="run-switcher">Run History</label>
-      <select
-        id="run-switcher"
-        aria-label="Switch historical run"
+      <en-select
+        label="Run History"
+        size="sm"
         .value=${this.activeRunId}
         ?disabled=${this.busy || this.runs.length === 0}
-        @change=${this.#onChange}
+        @en-change=${this.#onChange}
       >
         ${this.runs.map(
           (r) => html`
-            <option value=${r.runId} ?selected=${r.runId === this.activeRunId}>
-              ${r.runId} (${r.status})${r.parentRunId ? " [fork]" : ""}
-            </option>
+            <en-select-option value=${r.runId}>
+              ${`${r.runId} (${r.status})${r.parentRunId ? " [fork]" : ""}`}
+            </en-select-option>
           `,
         )}
-      </select>
+      </en-select>
     `;
   }
 }

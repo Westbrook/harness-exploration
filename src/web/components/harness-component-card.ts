@@ -1,6 +1,8 @@
 import "@en-reve/elements/define/badge.js";
 import "@en-reve/elements/define/button.js";
 import "@en-reve/elements/define/card.js";
+import "@en-reve/elements/define/select.js";
+import "@en-reve/elements/define/select-option.js";
 import "@en-reve/elements/define/switch.js";
 import "@en-reve/elements/define/textarea.js";
 import { css, html, LitElement, nothing } from "lit";
@@ -35,6 +37,7 @@ export class HarnessComponentCard extends LitElement {
   static styles = css`
     :host {
       display: block;
+      color: var(--en-color-text);
     }
 
     en-card {
@@ -54,27 +57,30 @@ export class HarnessComponentCard extends LitElement {
       align-items: center;
       gap: 0.5rem;
       min-width: 0;
+      flex-wrap: wrap;
     }
 
     .title {
       font-weight: 600;
       font-size: 0.95rem;
       margin: 0;
+      color: var(--en-color-text);
     }
 
     .role-summary {
       margin: 0.25rem 0 0.5rem;
       font-size: 0.84rem;
-      color: var(--en-color-text-muted, #4b5563);
+      color: var(--en-color-text-muted);
     }
 
     .meta-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.4rem;
+      gap: 0.5rem;
       align-items: center;
       margin-bottom: 0.5rem;
       font-size: 0.8rem;
+      color: var(--en-color-text);
     }
 
     .actions {
@@ -89,14 +95,15 @@ export class HarnessComponentCard extends LitElement {
     .editor-box {
       margin-top: 0.65rem;
       padding: 0.65rem;
-      border-radius: 6px;
-      border: 1px solid var(--en-color-border-subtle, #d1d5db);
-      background: var(--en-color-surface-subtle, #f9fafb);
+      border-radius: var(--en-surface-radius, 6px);
+      border: 1px solid var(--en-surface-border-color);
+      background: var(--en-color-surface-subtle);
+      color: var(--en-color-text);
     }
 
     .step-item {
       padding: 0.45rem 0;
-      border-bottom: 1px solid var(--en-color-border-subtle, #e5e7eb);
+      border-bottom: 1px solid var(--en-surface-border-color);
     }
 
     .step-item:last-child {
@@ -109,6 +116,7 @@ export class HarnessComponentCard extends LitElement {
       display: flex;
       justify-content: space-between;
       gap: 0.5rem;
+      color: var(--en-color-text);
     }
 
     pre {
@@ -116,7 +124,8 @@ export class HarnessComponentCard extends LitElement {
       white-space: pre-wrap;
       word-break: break-word;
       font-size: 0.78rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--en-font-code-family, ui-monospace, monospace);
+      color: var(--en-color-text);
       max-height: 12rem;
       overflow: auto;
     }
@@ -129,27 +138,20 @@ export class HarnessComponentCard extends LitElement {
       flex-wrap: wrap;
     }
 
-    select,
-    textarea.native-editor {
-      font: inherit;
-      padding: 0.4rem 0.5rem;
-      border-radius: 4px;
-      border: 1px solid var(--en-color-border-default, #9ca3af);
-      background: var(--en-color-surface-default, #ffffff);
-      color: var(--en-color-text-default, #111827);
+    code {
+      font-family: var(--en-font-code-family, ui-monospace, monospace);
+      font-size: 0.82rem;
+      color: var(--en-color-text);
     }
 
-    textarea.native-editor {
+    en-textarea {
       width: 100%;
-      box-sizing: border-box;
-      min-height: 7rem;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.8rem;
     }
 
     .offered-list {
       font-size: 0.78rem;
       margin: 0.25rem 0;
+      color: var(--en-color-text);
     }
   `;
 
@@ -177,10 +179,19 @@ export class HarnessComponentCard extends LitElement {
   }
 
   #onFileSelect(e: Event): void {
-    const select = e.target as HTMLSelectElement;
-    this.selectedFilePath = select.value;
-    const match = this.#getFiles().find((f) => f.relPath === select.value);
+    const target = e.target as HTMLElement & { value?: string };
+    const nextPath = target.value ?? "";
+    if (!nextPath) {
+      return;
+    }
+    this.selectedFilePath = nextPath;
+    const match = this.#getFiles().find((f) => f.relPath === nextPath);
     this.draftContent = match ? match.content : "";
+  }
+
+  #onDraftInput(e: Event): void {
+    const target = e.target as HTMLElement & { value?: string };
+    this.draftContent = target.value ?? "";
   }
 
   #onToggleAblation(e: Event): void {
@@ -283,11 +294,7 @@ export class HarnessComponentCard extends LitElement {
             ${this.expanded ? "Hide trace" : "Inspect trace"}
           </en-button>
 
-          <en-button
-            size="sm"
-            ?disabled=${this.busy}
-            @click=${this.#openEditor}
-          >
+          <en-button size="sm" ?disabled=${this.busy} @click=${this.#openEditor}>
             ${this.editing ? "Close editor" : "Edit & fork"}
           </en-button>
 
@@ -331,33 +338,34 @@ export class HarnessComponentCard extends LitElement {
             ? html`
                 <div class="editor-box" role="region" aria-label=${`Edit ${meta.label}`}>
                   <div class="file-row">
-                    <label for=${`file-select-${this.componentKey}`}>File:</label>
                     ${
                       files.length > 1
                         ? html`
-                            <select
-                              id=${`file-select-${this.componentKey}`}
+                            <en-select
+                              label="File"
+                              size="sm"
                               .value=${this.selectedFilePath}
-                              @change=${this.#onFileSelect}
+                              @en-change=${this.#onFileSelect}
                             >
                               ${files.map(
-                                (f) => html`<option value=${f.relPath}>${f.relPath}</option>`,
+                                (f) => html`
+                                  <en-select-option value=${f.relPath}>${f.relPath}</en-select-option>
+                                `,
                               )}
-                            </select>
+                            </en-select>
                           `
-                        : html`<code>${this.selectedFilePath}</code>`
+                        : html`<span><strong>File:</strong> <code>${this.selectedFilePath}</code></span>`
                     }
                   </div>
-                  <textarea
-                    class="native-editor"
-                    aria-label=${`${meta.label} content`}
+                  <en-textarea
+                    label=${`${meta.label} content`}
+                    rows="6"
                     .value=${this.draftContent}
-                    @input=${(e: Event) => {
-                      this.draftContent = (e.target as HTMLTextAreaElement).value;
-                    }}
-                  ></textarea>
+                    @en-input=${this.#onDraftInput}
+                    @en-change=${this.#onDraftInput}
+                  ></en-textarea>
                   <div class="actions">
-                    <en-button size="sm" @click=${() => this.#emitFork(true)}>
+                    <en-button size="sm" variant="primary" @click=${() => this.#emitFork(true)}>
                       ${this.canReplay ? "Fork snapshot & replay prompt" : "Fork snapshot"}
                     </en-button>
                     <en-button size="sm" @click=${() => this.#emitFork(false)}>

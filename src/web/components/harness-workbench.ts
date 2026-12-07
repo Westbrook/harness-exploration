@@ -1,6 +1,9 @@
 import "@en-reve/elements/define/alert.js";
 import "@en-reve/elements/define/badge.js";
 import "@en-reve/elements/define/button.js";
+import "@en-reve/elements/define/select.js";
+import "@en-reve/elements/define/select-option.js";
+import "@en-reve/elements/define/toolbar.js";
 import { css, html, LitElement, nothing } from "lit";
 import type {
   ComponentKey,
@@ -11,9 +14,14 @@ import type {
 import { HttpApiClient, type ReadinessResponse } from "../state/api-client.js";
 import { RunStore } from "../state/run-store.js";
 import type { ForkComponentDetail } from "./harness-component-card.js";
+import type { LaunchLabDetail } from "./harness-learning-guide.js";
+import "./harness-learning-guide.js";
 import "./harness-run-switcher.js";
 import "./harness-run-view.js";
 import "./harness-snapshot-selector.js";
+
+type ThemePreference = "system" | "light" | "dark";
+const THEME_STORAGE_KEY = "harness-theme-preference";
 
 export class HarnessWorkbench extends LitElement {
   static properties = {
@@ -22,6 +30,9 @@ export class HarnessWorkbench extends LitElement {
     starterPrompts: { state: true },
     readiness: { state: true },
     bannerError: { state: true },
+    activeServerRunId: { state: true },
+    guideOpen: { state: true },
+    theme: { state: true },
   };
 
   static styles = css`
@@ -30,44 +41,59 @@ export class HarnessWorkbench extends LitElement {
       flex-direction: column;
       height: 100vh;
       box-sizing: border-box;
-      background: var(--en-color-surface-canvas, #f3f4f6);
-      color: var(--en-color-text-default, #111827);
-      font-family: var(--en-font-family-sans, system-ui, -apple-system, sans-serif);
+      background: var(--en-color-canvas);
+      color: var(--en-color-text);
+      font-family: var(--en-font-body-family);
     }
 
     header {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
       padding: 0.65rem 1rem;
-      background: var(--en-color-surface-default, #ffffff);
-      border-bottom: 1px solid var(--en-color-border-subtle, #d1d5db);
+      background: var(--en-color-surface);
+      border-bottom: 1px solid var(--en-surface-border-color);
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
     .brand h1 {
       font-size: 1.05rem;
       margin: 0;
+      color: var(--en-color-text);
     }
 
     .controls {
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       gap: 0.75rem;
       flex-wrap: wrap;
+    }
+
+    .theme-select {
+      min-width: 8rem;
+    }
+
+    .alert-bar {
+      padding: 0.5rem 1rem 0;
+    }
+
+    .alert-actions {
+      margin-top: 0.4rem;
+      display: flex;
+      gap: 0.5rem;
     }
 
     main {
       flex: 1;
       min-height: 0;
-      padding: 0.5rem;
       box-sizing: border-box;
     }
   `;
@@ -81,9 +107,13 @@ export class HarnessWorkbench extends LitElement {
   starterPrompts: StarterPromptEntry[] = [];
   readiness: ReadinessResponse | null = null;
   bannerError: string | null = null;
+  activeServerRunId: string | null = null;
+  guideOpen = false;
+  theme: ThemePreference = "system";
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.#initTheme();
     this.#unsubStore = this.#store.subscribe(() => this.requestUpdate());
     void this.#bootstrap();
   }
@@ -92,6 +122,47 @@ export class HarnessWorkbench extends LitElement {
     super.disconnectedCallback();
     this.#unsubStore?.();
     this.#store.disconnectStream();
+  }
+
+  #initTheme(): void {
+    if (typeof localStorage !== "undefined") {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === "light" || saved === "dark" || saved === "system") {
+        this.theme = saved;
+      }
+    }
+    this.#applyTheme(this.theme);
+  }
+
+  #applyTheme(pref: ThemePreference): void {
+    if (typeof document === "undefined") {
+      return;
+    }
+    const root = document.documentElement;
+    if (pref === "system") {
+      delete root.dataset.enTheme;
+      root.style.colorScheme = "light dark";
+    } else {
+      root.dataset.enTheme = pref;
+      root.style.colorScheme = pref;
+    }
+  }
+
+  #onThemeChange(e: Event): void {
+    const target = e.target as HTMLElement & { value?: string };
+    const next = target.value;
+    if (next !== "system" && next !== "light" && next !== "dark") {
+      return;
+    }
+    this.theme = next;
+    this.#applyTheme(next);
+    if (typeof localStorage !== "undefined") {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage errors
+      }
+    }
   }
 
   async #bootstrap(): Promise<void> {
@@ -103,6 +174,7 @@ export class HarnessWorkbench extends LitElement {
         this.#api.listRuns(),
       ]);
       this.starterPrompts = meta.starterPrompts;
+      this.activeServerRunId = meta.activeRunId;
       this.readiness = ready;
       this.snapshots = snaps;
       this.runs = runs;
@@ -135,6 +207,65 @@ export class HarnessWorkbench extends LitElement {
     try {
       this.bannerError = null;
       await this.#store.loadRun(e.detail.runId);
+    } catch (err) {
+      this.bannerError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  async #onForceCancelActive(): Promise<void> {
+    try {
+      await this.#api.cancelActiveRun();
+      this.activeServerRunId = null;
+      this.bannerError = null;
+      this.#store.error.set(null);
+      this.#store.busy.set(false);
+      this.runs = await this.#api.listRuns();
+      const current = this.#store.run.get();
+      if (current) {
+        await this.#store.loadRun(current.runId);
+      }
+    } catch (err) {
+      this.bannerError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  async #onClearAndRetry(): Promise<void> {
+    const currentSnap = this.#store.snapshot.get();
+    if (!currentSnap) {
+      return;
+    }
+    try {
+      this.bannerError = null;
+      await this.#api.cancelActiveRun();
+      this.activeServerRunId = null;
+      const freshRun = await this.#api.createRun({ snapshotId: currentSnap.snapshotId });
+      this.runs = [
+        freshRun,
+        ...(await this.#api.listRuns()).filter((r) => r.runId !== freshRun.runId),
+      ];
+      await this.#store.loadRun(freshRun.runId);
+    } catch (err) {
+      this.bannerError = err instanceof Error ? err.message : String(err);
+    }
+  }
+
+  async #onLaunchLab(e: CustomEvent<LaunchLabDetail>): Promise<void> {
+    const { levelPrefix, prompt } = e.detail;
+    const match = this.snapshots.find((s) => s.name.startsWith(levelPrefix));
+    if (!match) {
+      this.bannerError = `Seed snapshot starting with "${levelPrefix}" not found.`;
+      return;
+    }
+    try {
+      this.bannerError = null;
+      this.guideOpen = false;
+      await this.#api.cancelActiveRun();
+      this.activeServerRunId = null;
+      const newRun = await this.#api.createRun({ snapshotId: match.snapshotId });
+      this.runs = [newRun, ...this.runs];
+      await this.#store.loadRun(newRun.runId);
+      await this.#store.sendMessage(prompt);
+      this.runs = await this.#api.listRuns();
     } catch (err) {
       this.bannerError = err instanceof Error ? err.message : String(err);
     }
@@ -216,16 +347,13 @@ export class HarnessWorkbench extends LitElement {
           ${
             this.readiness
               ? html`
-                  <en-badge>
-                    ${this.readiness.mode}: ${this.readiness.modelTag}
-                  </en-badge>
-                  <en-badge>
-                    ${this.readiness.ok ? "ready" : "not ready"}
-                  </en-badge>
+                  <en-badge>${this.readiness.mode}: ${this.readiness.modelTag}</en-badge>
+                  <en-badge>${this.readiness.ok ? "ready" : "not ready"}</en-badge>
                 `
               : nothing
           }
         </div>
+
         <div class="controls">
           <harness-snapshot-selector
             .snapshots=${this.snapshots}
@@ -233,26 +361,86 @@ export class HarnessWorkbench extends LitElement {
             .busy=${busy}
             @harness-select-snapshot=${this.#onSelectSnapshot}
           ></harness-snapshot-selector>
+
           <harness-run-switcher
             .runs=${this.runs}
             .activeRunId=${activeRun?.runId ?? ""}
             .busy=${busy}
             @harness-select-run=${this.#onSelectRun}
           ></harness-run-switcher>
+
+          <en-select
+            class="theme-select"
+            label="Theme"
+            size="sm"
+            .value=${this.theme}
+            @en-change=${this.#onThemeChange}
+          >
+            <en-select-option value="system">System</en-select-option>
+            <en-select-option value="light">Light</en-select-option>
+            <en-select-option value="dark">Dark</en-select-option>
+          </en-select>
+
+          <en-toolbar label="Workbench actions">
+            <en-button
+              size="sm"
+              @click=${() => {
+                this.guideOpen = !this.guideOpen;
+              }}
+            >
+              Learning Guide
+            </en-button>
+          </en-toolbar>
         </div>
       </header>
 
-      ${this.bannerError ? html`<en-alert open variant="danger">${this.bannerError}</en-alert>` : nothing}
+      ${
+        this.activeServerRunId
+          ? html`
+              <div class="alert-bar">
+                <en-alert open variant="warning">
+                  <div>Run ${this.activeServerRunId} is currently active on the server.</div>
+                  <div class="alert-actions">
+                    <en-button size="sm" @click=${this.#onForceCancelActive}>
+                      Force cancel active run
+                    </en-button>
+                  </div>
+                </en-alert>
+              </div>
+            `
+          : nothing
+      }
+
+      ${
+        this.bannerError
+          ? html`
+              <div class="alert-bar">
+                <en-alert open variant="danger">${this.bannerError}</en-alert>
+              </div>
+            `
+          : nothing
+      }
 
       <main
         @harness-fork-component=${this.#onForkComponent}
         @harness-save-memory=${this.#onSaveMemory}
+        @harness-clear-and-retry=${this.#onClearAndRetry}
+        @harness-force-cancel-active=${this.#onForceCancelActive}
       >
         <harness-run-view
           .store=${this.#store}
           .starterPrompts=${this.starterPrompts}
         ></harness-run-view>
       </main>
+
+      <harness-learning-guide
+        ?open=${this.guideOpen}
+        ?busy=${busy}
+        @harness-close-guide=${() => {
+          this.guideOpen = false;
+        }}
+        @harness-launch-lab=${this.#onLaunchLab}
+      ></harness-learning-guide>
     `;
   }
 }

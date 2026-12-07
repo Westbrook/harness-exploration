@@ -50,6 +50,7 @@ npm run verify
 - **Client-rendered UI only (no Lit SSR):** Excluded in v1 to reduce local workbench complexity; all Lit components avoid top-level `window`/`document` access so Lit SSR can be added later.
 - **Local Node service (no Netlify backend):** Excluded because the harness requires local SQLite WAL storage, local Ollama streaming loops, and Python subprocess execution.
 
-## Architecture & Design
+## Architecture, Design & Learning Guide
 
-See [docs/designs/local-8-component-agent-harness.md](./docs/designs/local-8-component-agent-harness.md).
+- [docs/LEARNING_GUIDE.md](./docs/LEARNING_GUIDE.md) — 4-step hands-on learning progression (also available inside the workbench's **Learning Guide** drawer).
+- [docs/designs/local-8-component-agent-harness.md](./docs/designs/local-8-component-agent-harness.md) — EGM-reviewed architecture and implementation plan.

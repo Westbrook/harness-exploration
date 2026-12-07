@@ -46,42 +46,45 @@ export function materialiseRun(
   const trajectoryPath = path.join(runRoot, "trajectory.jsonl");
 
   fs.mkdirSync(runRoot, { recursive: true });
-  fs.rmSync(stagingDir, { recursive: true, force: true });
-  fs.mkdirSync(stagingDir, { recursive: true });
 
-  const disabled = new Set<ComponentKey>(snapshot.disabledComponents);
-  let initialMemoryContent = "";
+  if (!fs.existsSync(treeDir)) {
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+    fs.mkdirSync(stagingDir, { recursive: true });
 
-  for (const key of COMPONENT_KEYS) {
-    if (disabled.has(key)) {
-      continue;
-    }
-    for (const file of snapshot.files[key]) {
-      const rel = normalizeRelPath(file.relPath);
-      const dest = path.join(stagingDir, rel);
-      fs.mkdirSync(path.dirname(dest), { recursive: true });
-      fs.writeFileSync(dest, file.content, "utf8");
-      if (key === "memory" && rel === "LongTermMEMORY.md") {
-        initialMemoryContent = file.content;
+    const disabled = new Set<ComponentKey>(snapshot.disabledComponents);
+    let initialMemoryContent = "";
+
+    for (const key of COMPONENT_KEYS) {
+      if (disabled.has(key)) {
+        continue;
+      }
+      for (const file of snapshot.files[key]) {
+        const rel = normalizeRelPath(file.relPath);
+        const dest = path.join(stagingDir, rel);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.writeFileSync(dest, file.content, "utf8");
+        if (key === "memory" && rel === "LongTermMEMORY.md") {
+          initialMemoryContent = file.content;
+        }
       }
     }
+
+    // Ensure OPENCODE_SURFACE directories exist cleanly in tree
+    for (const dir of ["tool_descriptions", "sub_agents", "skills", "scripts", "plugin"]) {
+      fs.mkdirSync(path.join(stagingDir, dir), { recursive: true });
+    }
+
+    setReadOnlyRecursive(stagingDir);
+    fs.renameSync(stagingDir, treeDir);
+
+    fs.mkdirSync(deltaWorkspaceDir, { recursive: true });
+    if (!fs.existsSync(deltaMemoryPath)) {
+      fs.writeFileSync(deltaMemoryPath, initialMemoryContent, "utf8");
+    }
+  } else {
+    fs.mkdirSync(deltaWorkspaceDir, { recursive: true });
   }
 
-  // Ensure OPENCODE_SURFACE directories exist cleanly in tree
-  for (const dir of ["tool_descriptions", "sub_agents", "skills", "scripts", "plugin"]) {
-    fs.mkdirSync(path.join(stagingDir, dir), { recursive: true });
-  }
-
-  setReadOnlyRecursive(stagingDir);
-  if (fs.existsSync(treeDir)) {
-    fs.rmSync(treeDir, { recursive: true, force: true });
-  }
-  fs.renameSync(stagingDir, treeDir);
-
-  fs.mkdirSync(deltaWorkspaceDir, { recursive: true });
-  if (!fs.existsSync(deltaMemoryPath)) {
-    fs.writeFileSync(deltaMemoryPath, initialMemoryContent, "utf8");
-  }
   if (!fs.existsSync(trajectoryPath)) {
     fs.writeFileSync(trajectoryPath, "", "utf8");
   }

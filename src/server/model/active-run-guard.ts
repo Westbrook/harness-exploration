@@ -26,6 +26,17 @@ export class ActiveRunGuard {
     return true;
   }
 
+  forceCancelActive(): string | null {
+    const activeId = this.#activeRunId;
+    if (!activeId) {
+      return null;
+    }
+    this.#activeController?.abort();
+    this.#activeRunId = null;
+    this.#activeController = null;
+    return activeId;
+  }
+
   release(runId: string): void {
     if (this.#activeRunId === runId) {
       this.#activeRunId = null;

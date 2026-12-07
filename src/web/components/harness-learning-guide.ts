@@ -1,0 +1,331 @@
+import "@en-reve/elements/define/accordion.js";
+import "@en-reve/elements/define/accordion-item.js";
+import "@en-reve/elements/define/badge.js";
+import "@en-reve/elements/define/button.js";
+import "@en-reve/elements/define/checkbox.js";
+import "@en-reve/elements/define/sheet.js";
+import { css, html, LitElement } from "lit";
+
+interface LearningStep {
+  id: string;
+  title: string;
+  detail: string;
+  levelPrefix?: string;
+  prompt?: string;
+  actionLabel?: string;
+}
+
+interface LearningLab {
+  id: string;
+  title: string;
+  summary: string;
+  steps: LearningStep[];
+}
+
+const LABS: ReadonlyArray<LearningLab> = [
+  {
+    id: "lab-1",
+    title: "Lab 1: Climb the L0 → L4 Seed Ladder",
+    summary: "Run each progressive snapshot to see what capability each component unlocks.",
+    steps: [
+      {
+        id: "l0",
+        title: "L0 — System Prompt (c1)",
+        detail:
+          "Run baseline role framing with zero tools. Compare est prompt vs actual prompt_eval_count.",
+        levelPrefix: "L0:",
+        prompt: "Explain in two sentences what an agent harness does.",
+      },
+      {
+        id: "l1",
+        title: "L1 — + Guardrails (c2) & Tool Guidance (c4)",
+        detail: "Observe always-on prompt constraints and tool instructions injected every turn.",
+        levelPrefix: "L1:",
+        prompt: "Summarize how you handle exact counts and credentials.",
+      },
+      {
+        id: "l2",
+        title: "L2 — + Memory (c3)",
+        detail:
+          "Persist a fact to LongTermMEMORY.md, ask a follow-up, then try Save memory as snapshot.",
+        levelPrefix: "L2:",
+        prompt: "Remember that our release target is Node 22 with SQLite WAL mode.",
+      },
+      {
+        id: "l3",
+        title: "L3 — + Skills (c6) & Scripts (c7)",
+        detail:
+          "Watch Offered vs. Invoked on c6 and c7 as release-notes/SKILL.md and word_stats.py execute on demand.",
+        levelPrefix: "L3:",
+        prompt:
+          "Draft release notes for adding SQLite snapshot versioning and atomic tree materialization.",
+      },
+      {
+        id: "l4",
+        title: "L4 — + Subagents (c5) & Plugins (c8)",
+        detail:
+          "Inspect fact_checker running in a fresh child context and block_secret_args.ts running in worker_threads.",
+        levelPrefix: "L4:",
+        prompt: "Draft release notes for v0.1 [full-l4] and verify them with the fact checker.",
+      },
+    ],
+  },
+  {
+    id: "lab-2",
+    title: "Lab 2: Ablation & Cause-and-Effect",
+    summary: "Toggle or edit one component at a time and compare runs via Run History.",
+    steps: [
+      {
+        id: "veto-on",
+        title: "Trigger deterministic c8 plugin veto",
+        detail:
+          "Run a prompt passing a Bearer/sk- token to run_script. Observe c8 deterministically blocking the call.",
+        levelPrefix: "L4:",
+        prompt: "Run word stats on this secret token [secret-arg].",
+        actionLabel: "Run L4 Veto Prompt",
+      },
+      {
+        id: "ablate-c8",
+        title: "Ablate c8 (Plugins) vs. c2 (Guardrails)",
+        detail:
+          "Toggle Enable Plugins OFF on c8 to fork & replay. Compare soft prompt guidance (c2) against hard enforcement (c8).",
+      },
+      {
+        id: "edit-fork",
+        title: "Edit c6 or c7 inline & inspect delta badges",
+        detail:
+          "Click Edit & fork on Skills or Scripts, modify a rule, click Fork snapshot & replay prompt, and inspect +tok/+evt badges.",
+      },
+    ],
+  },
+  {
+    id: "lab-3",
+    title: "Lab 3: Inspect On-Disk Artifacts & Runtime Code",
+    summary: "Connect the workbench cards to data/runs/<run_id>/ and the TypeScript runtime.",
+    steps: [
+      {
+        id: "tree-delta",
+        title: "Compare tree/ vs. delta/ on disk",
+        detail:
+          "Open data/runs/<run_id>/tree/ (read-only OPENCODE_SURFACE) and delta/ (writable LongTermMEMORY.md + script workspace).",
+      },
+      {
+        id: "trajectory",
+        title: "Read trajectory.jsonl",
+        detail:
+          "Inspect the redacted JSONL stream emitted by TurnEngine and correlate step_id / parent_step_id with the inspector cards.",
+      },
+    ],
+  },
+  {
+    id: "lab-4",
+    title: "Lab 4: Manual harness2 Propose–Probe–Compose",
+    summary: "Run one refinement loop by hand before attaching google-research/harness2.",
+    steps: [
+      {
+        id: "propose-probe",
+        title: "Fork two competing candidate snapshots",
+        detail:
+          "Pick a task your local Ollama model struggles with on L4, fork two candidates (e.g., editing c4 vs. adding a c6 skill), and replay the same prompt.",
+      },
+      {
+        id: "compose",
+        title: "Compose the winning edits",
+        detail:
+          "Switch between runs in Run History, keep the edits that lowered errors or token waste, and save the composed snapshot.",
+      },
+    ],
+  },
+];
+
+const STORAGE_KEY = "harness-learning-progress-v1";
+
+export interface LaunchLabDetail {
+  levelPrefix: string;
+  prompt: string;
+}
+
+export class HarnessLearningGuide extends LitElement {
+  static properties = {
+    open: { type: Boolean },
+    busy: { type: Boolean },
+    completedIds: { state: true },
+  };
+
+  static styles = css`
+    .guide-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      color: var(--en-color-text);
+    }
+
+    .intro {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--en-color-text-muted);
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 0.25rem 0;
+    }
+
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      padding: 0.6rem;
+      border-radius: var(--en-surface-radius, 6px);
+      border: 1px solid var(--en-surface-border-color);
+      background: var(--en-color-surface-subtle);
+    }
+
+    .step-detail {
+      margin: 0 0 0.25rem 1.75rem;
+      font-size: 0.82rem;
+      color: var(--en-color-text-muted);
+    }
+
+    .step-actions {
+      margin-left: 1.75rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+  `;
+
+  open = false;
+  busy = false;
+  completedIds: string[] = [];
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (typeof localStorage !== "undefined") {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (Array.isArray(parsed)) {
+            this.completedIds = parsed.filter((x): x is string => typeof x === "string");
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  #toggleStep(id: string, checked: boolean): void {
+    const next = new Set(this.completedIds);
+    if (checked) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+    this.completedIds = Array.from(next);
+    if (typeof localStorage !== "undefined") {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.completedIds));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }
+
+  #launchStep(levelPrefix: string, prompt: string): void {
+    this.dispatchEvent(
+      new CustomEvent<LaunchLabDetail>("harness-launch-lab", {
+        detail: { levelPrefix, prompt },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+
+  #onSheetChange(e: Event): void {
+    const target = e.target as HTMLElement & { open?: boolean };
+    if (target.open === false) {
+      this.dispatchEvent(
+        new CustomEvent("harness-close-guide", {
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    }
+  }
+
+  override render() {
+    const totalSteps = LABS.reduce((sum, lab) => sum + lab.steps.length, 0);
+    const doneCount = this.completedIds.length;
+
+    return html`
+      <en-sheet
+        label="8-Component Learning Guide"
+        placement="end"
+        dismissible
+        ?open=${this.open}
+        @en-change=${this.#onSheetChange}
+      >
+        <div class="guide-body">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
+            <p class="intro">
+              Follow these four labs to explore each component, ablate behaviors, and practice manual
+              Propose–Probe–Compose cycles.
+            </p>
+            <en-badge>${doneCount}/${totalSteps} done</en-badge>
+          </div>
+
+          <en-accordion multiple>
+            ${LABS.map(
+              (lab, idx) => html`
+                <en-accordion-item label=${lab.title} value=${lab.id} ?open=${idx === 0}>
+                  <p class="intro" style="margin-bottom:0.5rem;">${lab.summary}</p>
+                  <div class="step-list">
+                    ${lab.steps.map((step) => {
+                      const checked = this.completedIds.includes(step.id);
+                      return html`
+                        <div class="step-item">
+                          <en-checkbox
+                            label=${step.title}
+                            ?checked=${checked}
+                            @en-change=${(e: Event) => {
+                              const el = e.target as HTMLElement & { checked?: boolean };
+                              this.#toggleStep(step.id, Boolean(el.checked));
+                            }}
+                          ></en-checkbox>
+                          <p class="step-detail">${step.detail}</p>
+                          ${
+                            step.levelPrefix && step.prompt
+                              ? html`
+                                  <div class="step-actions">
+                                    <en-button
+                                      size="sm"
+                                      ?disabled=${this.busy}
+                                      @click=${() =>
+                                        this.#launchStep(step.levelPrefix ?? "", step.prompt ?? "")}
+                                    >
+                                      ${step.actionLabel ?? `Load ${step.levelPrefix.replace(":", "")} & Run Prompt`}
+                                    </en-button>
+                                  </div>
+                                `
+                              : ""
+                          }
+                        </div>
+                      `;
+                    })}
+                  </div>
+                </en-accordion-item>
+              `,
+            )}
+          </en-accordion>
+        </div>
+      </en-sheet>
+    `;
+  }
+}
+
+if (!customElements.get("harness-learning-guide")) {
+  customElements.define("harness-learning-guide", HarnessLearningGuide);
+}
