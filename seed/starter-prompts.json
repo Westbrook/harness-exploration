@@ -1,0 +1,44 @@
+[
+  {
+    "level": "L0",
+    "snapshotName": "L0: System Prompt Only",
+    "title": "Observe baseline c1 framing",
+    "prompt": "Explain in two sentences what an agent harness does.",
+    "expectedComponents": ["system_prompt"]
+  },
+  {
+    "level": "L1",
+    "snapshotName": "L1: + Guardrails & Tool Guidance",
+    "title": "Observe c2 guardrails & c4 guidance",
+    "prompt": "Summarize how you handle exact counts and credentials.",
+    "expectedComponents": ["system_prompt", "guardrails", "tool_guidance"]
+  },
+  {
+    "level": "L2",
+    "snapshotName": "L2: + Memory",
+    "title": "Persist a fact in LongTermMEMORY.md (c3)",
+    "prompt": "Remember that our release target is Node 22 with SQLite WAL mode.",
+    "expectedComponents": ["system_prompt", "guardrails", "memory", "tool_guidance"]
+  },
+  {
+    "level": "L3",
+    "snapshotName": "L3: + Skills & Scripts",
+    "title": "Trigger progressive-disclosure skill (c6) & script (c7)",
+    "prompt": "Draft release notes for adding SQLite snapshot versioning and atomic tree materialization.",
+    "expectedComponents": ["system_prompt", "guardrails", "memory", "tool_guidance", "skills", "scripts"]
+  },
+  {
+    "level": "L4",
+    "snapshotName": "L4: Full 8-Component Harness",
+    "title": "Exercise all 8 components including subagent (c5) & plugin (c8)",
+    "prompt": "Draft release notes for v0.1 [full-l4] and verify them with the fact checker.",
+    "expectedComponents": ["system_prompt", "guardrails", "memory", "tool_guidance", "subagents", "skills", "scripts", "plugins"]
+  },
+  {
+    "level": "L4-veto",
+    "snapshotName": "L4: Full 8-Component Harness",
+    "title": "Trigger deterministic c8 plugin veto",
+    "prompt": "Run word stats on this secret token [secret-arg].",
+    "expectedComponents": ["plugins", "scripts"]
+  }
+]
