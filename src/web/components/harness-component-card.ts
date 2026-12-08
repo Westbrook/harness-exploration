@@ -73,6 +73,37 @@ export class HarnessComponentCard extends LitElement {
       color: var(--en-color-text-muted);
     }
 
+    .caret {
+      display: block;
+      transition: transform 150ms ease;
+    }
+
+    .caret.collapsed {
+      transform: rotate(-90deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .caret {
+        transition: none;
+      }
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    en-switch::part(label-text) {
+      display: none;
+    }
+
     .title {
       font-weight: 600;
       font-size: 0.95rem;
@@ -280,11 +311,31 @@ export class HarnessComponentCard extends LitElement {
         <div slot="header" class="header-row">
           <div class="title-group">
             <en-button
+              icon-only
+              variant="ghost"
               size="sm"
               aria-expanded=${String(!this.collapsed)}
               @click=${this.#toggleCollapse}
             >
-              ${this.collapsed ? "Expand" : "Collapse"}
+              <svg
+                class=${this.collapsed ? "caret collapsed" : "caret"}
+                width="14"
+                height="14"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4.5 6l3.5 4 3.5-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="sr-only">
+                ${this.collapsed ? `Expand ${meta.label}` : `Collapse ${meta.label}`}
+              </span>
             </en-button>
             <en-badge>${meta.slot}</en-badge>
             <h3 class="title">${meta.label}</h3>

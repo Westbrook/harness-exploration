@@ -13,11 +13,25 @@ export class HarnessSnapshotSelector extends LitElement {
   static styles = css`
     :host {
       display: block;
-      min-width: 14rem;
     }
 
-    en-select {
-      width: 100%;
+    en-select::part(field) {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    en-select::part(label) {
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    en-select::part(focus-frame),
+    en-select::part(control) {
+      width: 15rem;
+      min-width: 15rem;
+      max-width: 15rem;
     }
   `;
 

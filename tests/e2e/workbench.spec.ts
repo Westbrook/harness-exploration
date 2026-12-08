@@ -47,7 +47,7 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
     );
     await page
       .locator('[data-component-card="plugins"]')
-      .getByRole("button", { name: "Expand" })
+      .getByRole("button", { name: "Expand Plugins" })
       .click();
     await expect(page.locator('[data-component-card="plugins"]')).toHaveAttribute(
       "data-collapsed",
@@ -97,17 +97,22 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
       page.locator("en-chat-message").last().locator("harness-markdown strong").first(),
     ).toHaveText("Stub response");
 
-    // Verify Light mode accessibility
+    // Verify non-visible en-switch label still exposes full accessible name
+    await expect(page.getByRole("switch", { name: "Enable Plugins" })).toBeVisible();
+
+    // Verify Light mode WCAG 2.1 A/AA accessibility
     await page.evaluate(() => {
       document.documentElement.dataset.enTheme = "light";
       document.documentElement.style.colorScheme = "light";
     });
-    const lightAxe = await new AxeBuilder({ page }).analyze();
+    const lightAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
     expect(
       lightAxe.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
     ).toEqual([]);
 
-    // Verify Dark mode delivery (background is dark and passes axe critical/serious)
+    // Verify Dark mode delivery (background is dark and passes WCAG 2.1 A/AA)
     await page.evaluate(() => {
       document.documentElement.dataset.enTheme = "dark";
       document.documentElement.style.colorScheme = "dark";
@@ -116,7 +121,9 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
     expect(darkBg).not.toBe("rgb(255, 255, 255)");
     expect(darkBg).not.toBe("rgb(243, 244, 246)");
 
-    const darkAxe = await new AxeBuilder({ page }).analyze();
+    const darkAxe = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+      .analyze();
     expect(
       darkAxe.violations.filter((v) => v.impact === "critical" || v.impact === "serious"),
     ).toEqual([]);

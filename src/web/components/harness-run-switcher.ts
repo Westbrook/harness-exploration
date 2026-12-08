@@ -13,11 +13,25 @@ export class HarnessRunSwitcher extends LitElement {
   static styles = css`
     :host {
       display: block;
-      min-width: 13rem;
     }
 
-    en-select {
-      width: 100%;
+    en-select::part(field) {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    en-select::part(label) {
+      white-space: nowrap;
+      margin: 0;
+    }
+
+    en-select::part(focus-frame),
+    en-select::part(control) {
+      width: 14rem;
+      min-width: 14rem;
+      max-width: 14rem;
     }
   `;
 

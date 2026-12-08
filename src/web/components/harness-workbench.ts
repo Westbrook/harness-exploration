@@ -1,8 +1,6 @@
 import "@en-reve/elements/define/alert.js";
 import "@en-reve/elements/define/badge.js";
 import "@en-reve/elements/define/button.js";
-import "@en-reve/elements/define/select.js";
-import "@en-reve/elements/define/select-option.js";
 import "@en-reve/elements/define/toolbar.js";
 import { css, html, LitElement, nothing } from "lit";
 import type {
@@ -20,9 +18,6 @@ import "./harness-run-switcher.js";
 import "./harness-run-view.js";
 import "./harness-snapshot-selector.js";
 
-type ThemePreference = "system" | "light" | "dark";
-const THEME_STORAGE_KEY = "harness-theme-preference";
-
 export class HarnessWorkbench extends LitElement {
   static properties = {
     snapshots: { state: true },
@@ -32,7 +27,6 @@ export class HarnessWorkbench extends LitElement {
     bannerError: { state: true },
     activeServerRunId: { state: true },
     guideOpen: { state: true },
-    theme: { state: true },
   };
 
   static styles = css`
@@ -48,7 +42,7 @@ export class HarnessWorkbench extends LitElement {
 
     header {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
       gap: 0.75rem;
       flex-wrap: wrap;
@@ -72,13 +66,9 @@ export class HarnessWorkbench extends LitElement {
 
     .controls {
       display: flex;
-      align-items: flex-end;
+      align-items: center;
       gap: 0.75rem;
       flex-wrap: wrap;
-    }
-
-    .theme-select {
-      min-width: 8rem;
     }
 
     .alert-bar {
@@ -109,11 +99,9 @@ export class HarnessWorkbench extends LitElement {
   bannerError: string | null = null;
   activeServerRunId: string | null = null;
   guideOpen = false;
-  theme: ThemePreference = "system";
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.#initTheme();
     this.#unsubStore = this.#store.subscribe(() => this.requestUpdate());
     void this.#bootstrap();
   }
@@ -122,47 +110,6 @@ export class HarnessWorkbench extends LitElement {
     super.disconnectedCallback();
     this.#unsubStore?.();
     this.#store.disconnectStream();
-  }
-
-  #initTheme(): void {
-    if (typeof localStorage !== "undefined") {
-      const saved = localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === "light" || saved === "dark" || saved === "system") {
-        this.theme = saved;
-      }
-    }
-    this.#applyTheme(this.theme);
-  }
-
-  #applyTheme(pref: ThemePreference): void {
-    if (typeof document === "undefined") {
-      return;
-    }
-    const root = document.documentElement;
-    if (pref === "system") {
-      delete root.dataset.enTheme;
-      root.style.colorScheme = "light dark";
-    } else {
-      root.dataset.enTheme = pref;
-      root.style.colorScheme = pref;
-    }
-  }
-
-  #onThemeChange(e: Event): void {
-    const target = e.target as HTMLElement & { value?: string };
-    const next = target.value;
-    if (next !== "system" && next !== "light" && next !== "dark") {
-      return;
-    }
-    this.theme = next;
-    this.#applyTheme(next);
-    if (typeof localStorage !== "undefined") {
-      try {
-        localStorage.setItem(THEME_STORAGE_KEY, next);
-      } catch {
-        // Ignore storage errors
-      }
-    }
   }
 
   async #bootstrap(): Promise<void> {
@@ -368,18 +315,6 @@ export class HarnessWorkbench extends LitElement {
             .busy=${busy}
             @harness-select-run=${this.#onSelectRun}
           ></harness-run-switcher>
-
-          <en-select
-            class="theme-select"
-            label="Theme"
-            size="sm"
-            .value=${this.theme}
-            @en-change=${this.#onThemeChange}
-          >
-            <en-select-option value="system">System</en-select-option>
-            <en-select-option value="light">Light</en-select-option>
-            <en-select-option value="dark">Dark</en-select-option>
-          </en-select>
 
           <en-toolbar label="Workbench actions">
             <en-button
