@@ -44,8 +44,18 @@ Open `data/runs/<run_id>/` alongside the server code to connect the UI to the un
 
 ## Lab 4: Manual `harness2` Propose–Probe–Compose Cycle
 
-Practice one manual refinement cycle before automating with `google-research/harness2`:
+Practice one manual refinement and hardening cycle before automating with `google-research/harness2`:
 
-1. Pick a prompt your local Ollama model struggles with on `L4`.
-2. **Propose & Probe:** Fork two candidate snapshots from `L4` (for example, one tightening `c4` `tool_guidance` and one adding a `c6` skill or `c7` Python helper) and replay the same prompt on both.
-3. **Compose:** Switch between both runs in **Run History**, inspect which edits lowered errors or token waste, and combine the winning edits into a new snapshot.
+1. **Propose & Probe — Recall vs. Placement (`c2` vs. `c4`):**
+   - Start from an `L4` multi-step prompt where your local Ollama model stops early (for example, skipping `fact_checker` after `load_skill` + `run_script`).
+   - Fork two competing candidate snapshots from `L4`:
+     - **Candidate A (`c2: guardrails.md`):** Add a pinned completion rule such as `- All appropriate tool calls for a request must be made before finalizing your response.`
+     - **Candidate B (`c4: tool_descriptions/tool_guidance.md`):** Tighten tool sequencing instead (e.g., complete every requested workflow step—including `run_subagent` verification—before finalizing, while skipping unneeded tools).
+   - Replay the same multi-step prompt on both candidates and check whether `c5` (`fact_checker`) reliably moves from **Offered** to **Invoked**.
+2. **Probe Restraint & Component Boundary Leakage:**
+   - On each candidate snapshot, send a simple conversational prompt that needs **zero** tools (e.g., `"Explain in two sentences what an agent harness does."`) to test whether the rule causes **over-calling / tool spam**, extra steps, or wasted tokens.
+   - Toggle **Enable Tool Guidance** (`c4`) OFF on Candidate A vs. Candidate B to observe how placing general tool policy in `c2` leaks across `c4` ablations.
+3. **Compose & Choose Enforcement Level (`c2`/`c4` vs. `c8`):**
+   - Switch between runs in **Run History** and compare **Offered vs. Invoked**, step counts, and `actual prompt` / `eval` tokens.
+   - Keep the wording and component placement that maximizes multi-step recall without hurting restraint—or, if prompt-level compliance in `c2`/`c4` remains inconsistent for a hard invariant, promote the check to a deterministic `c8` plugin (`beforeToolCall` / `afterModelResponse`).
+

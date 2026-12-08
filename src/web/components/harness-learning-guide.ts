@@ -120,19 +120,26 @@ const LABS: ReadonlyArray<LearningLab> = [
   {
     id: "lab-4",
     title: "Lab 4: Manual harness2 Propose–Probe–Compose",
-    summary: "Run one refinement loop by hand before attaching google-research/harness2.",
+    summary:
+      "Run a manual refinement and hardening loop before attaching google-research/harness2.",
     steps: [
       {
         id: "propose-probe",
-        title: "Fork two competing candidate snapshots",
+        title: "Propose & Probe: compare c2 vs. c4 placement",
         detail:
-          "Pick a task your local Ollama model struggles with on L4, fork two candidates (e.g., editing c4 vs. adding a c6 skill), and replay the same prompt.",
+          "On an L4 multi-step prompt where fact_checker is skipped, fork two candidates: Candidate A adding a completion rule to c2 (guardrails.md) vs. Candidate B tightening sequencing in c4 (tool_guidance.md). Replay and compare Offered vs. Invoked.",
+      },
+      {
+        id: "restraint-ablate",
+        title: "Probe restraint & test c4 ablation leakage",
+        detail:
+          'Send a simple no-tool prompt (e.g., "Explain in two sentences what an agent harness does.") on each candidate to check for tool spam/wasted tokens, then toggle c4 OFF to see if tool policy in c2 leaks across c4 ablations.',
       },
       {
         id: "compose",
-        title: "Compose the winning edits",
+        title: "Compose winners & decide prompt vs. c8 enforcement",
         detail:
-          "Switch between runs in Run History, keep the edits that lowered errors or token waste, and save the composed snapshot.",
+          "Compare runs in Run History (recall, restraint, steps, tokens). Keep the cleanest c2/c4 edit—or promote any must-not-fail invariant into a deterministic c8 plugin.",
       },
     ],
   },
