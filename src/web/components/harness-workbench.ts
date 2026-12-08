@@ -48,7 +48,7 @@ export class HarnessWorkbench extends LitElement {
       flex-wrap: wrap;
       padding: 0.65rem 1rem;
       background: var(--en-color-surface);
-      border-bottom: 1px solid var(--en-surface-border-color);
+      border-bottom: 1px solid var(--en-surface-border-color, var(--en-color-line));
     }
 
     .brand {

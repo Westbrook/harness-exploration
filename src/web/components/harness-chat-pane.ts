@@ -44,7 +44,7 @@ export class HarnessChatPane extends LitElement {
       gap: 0.75rem;
       padding: 0.75rem;
       border-radius: var(--en-surface-radius, 8px);
-      border: 1px solid var(--en-surface-border-color);
+      border: 1px solid var(--en-surface-border-color, var(--en-color-line));
       background: var(--en-color-surface);
     }
 
@@ -70,7 +70,7 @@ export class HarnessChatPane extends LitElement {
       overflow-y: auto;
       padding: 0.65rem 0.75rem;
       border-radius: var(--en-surface-radius, 6px);
-      border: 1px solid var(--en-surface-border-color);
+      border: 1px solid var(--en-surface-border-color, var(--en-color-line));
       background: var(--en-color-surface);
     }
 

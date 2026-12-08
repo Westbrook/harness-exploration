@@ -188,7 +188,7 @@ export class HarnessLearningGuide extends LitElement {
       gap: 0.35rem;
       padding: 0.6rem;
       border-radius: var(--en-surface-radius, 6px);
-      border: 1px solid var(--en-surface-border-color);
+      border: 1px solid var(--en-surface-border-color, var(--en-color-line));
       background: var(--en-color-surface-subtle);
     }
 

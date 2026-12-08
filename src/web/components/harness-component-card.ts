@@ -132,17 +132,22 @@ export class HarnessComponentCard extends LitElement {
       margin-top: 0.65rem;
       padding: 0.65rem;
       border-radius: var(--en-surface-radius, 6px);
-      border: 1px solid var(--en-surface-border-color);
+      border: var(--en-border-width, 1px) solid var(--en-surface-border-color, var(--en-color-line));
       background: var(--en-color-surface-subtle);
       color: var(--en-color-text);
     }
 
     .step-item {
-      padding: 0.45rem 0;
-      border-bottom: 1px solid var(--en-surface-border-color);
+      padding: 0.55rem 0;
+      border-bottom: var(--en-border-width, 1px) solid var(--en-divider-color, var(--en-color-line));
+    }
+
+    .step-item:first-child {
+      padding-top: 0;
     }
 
     .step-item:last-child {
+      padding-bottom: 0;
       border-bottom: none;
     }
 

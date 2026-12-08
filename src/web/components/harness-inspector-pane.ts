@@ -32,7 +32,7 @@ export class HarnessInspectorPane extends LitElement {
       justify-content: space-between;
       padding: 0.6rem 0.75rem;
       border-radius: var(--en-surface-radius, 8px);
-      border: 1px solid var(--en-surface-border-color);
+      border: 1px solid var(--en-surface-border-color, var(--en-color-line));
       background: var(--en-color-surface);
       color: var(--en-color-text);
       font-size: 0.82rem;

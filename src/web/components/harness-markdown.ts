@@ -75,13 +75,13 @@ export class HarnessMarkdown extends LitElement {
       padding: 0.1em 0.35em;
       border-radius: 4px;
       background: var(--en-color-surface-subtle);
-      border: 1px solid var(--en-surface-border-color);
+      border: 1px solid var(--en-surface-border-color, var(--en-color-line));
     }
 
     .code-block {
       margin: 0.6em 0;
       border-radius: var(--en-surface-radius, 6px);
-      border: 1px solid var(--en-surface-border-color);
+      border: 1px solid var(--en-surface-border-color, var(--en-color-line));
       background: var(--en-color-surface-subtle);
       overflow: hidden;
     }
@@ -91,7 +91,7 @@ export class HarnessMarkdown extends LitElement {
       font-size: 0.72rem;
       padding: 0.25rem 0.6rem;
       color: var(--en-color-text-muted);
-      border-bottom: 1px solid var(--en-surface-border-color);
+      border-bottom: 1px solid var(--en-surface-border-color, var(--en-color-line));
     }
 
     pre {
@@ -113,13 +113,13 @@ export class HarnessMarkdown extends LitElement {
     blockquote {
       margin: 0.55em 0;
       padding: 0.25rem 0.75rem;
-      border-left: 3px solid var(--en-surface-border-color);
+      border-left: 3px solid var(--en-surface-border-color, var(--en-color-line));
       color: var(--en-color-text-muted);
     }
 
     hr {
       border: none;
-      border-top: 1px solid var(--en-surface-border-color);
+      border-top: 1px solid var(--en-surface-border-color, var(--en-color-line));
       margin: 0.75em 0;
     }
 
@@ -136,7 +136,7 @@ export class HarnessMarkdown extends LitElement {
 
     th,
     td {
-      border: 1px solid var(--en-surface-border-color);
+      border: 1px solid var(--en-surface-border-color, var(--en-color-line));
       padding: 0.35rem 0.55rem;
       text-align: left;
     }
