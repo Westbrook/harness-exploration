@@ -75,7 +75,6 @@ export class HarnessComponentCard extends LitElement {
     }
 
     .caret {
-      display: block;
       transition: transform 150ms ease;
     }
 
@@ -87,18 +86,6 @@ export class HarnessComponentCard extends LitElement {
       .caret {
         transition: none;
       }
-    }
-
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
     }
 
     en-switch::part(label-text) {
@@ -319,10 +306,12 @@ export class HarnessComponentCard extends LitElement {
               @click=${this.#toggleCollapse}
             >
               <en-icon
+                slot="prefix"
+                size="inherit"
                 name="chevron-down"
                 class=${this.collapsed ? "caret collapsed" : "caret"}
               ></en-icon>
-              <span class="sr-only">
+              <span slot="label">
                 ${this.collapsed ? `Expand ${meta.label}` : `Collapse ${meta.label}`}
               </span>
             </en-button>

@@ -97,8 +97,13 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
       page.locator("en-chat-message").last().locator("harness-markdown strong").first(),
     ).toHaveText("Stub response");
 
-    // Verify non-visible en-switch label still exposes full accessible name
+    // Verify non-visible en-switch label and icon-only en-button prefix icon + accessible label
     await expect(page.getByRole("switch", { name: "Enable Plugins" })).toBeVisible();
+    await expect(pluginsCard.getByRole("button", { name: "Collapse Plugins" })).toBeVisible();
+    const caretBox = await pluginsCard.locator('en-icon[slot="prefix"]').boundingBox();
+    expect(caretBox).not.toBeNull();
+    expect(caretBox?.width ?? 0).toBeGreaterThan(4);
+    expect(caretBox?.height ?? 0).toBeGreaterThan(4);
 
     // Verify Light mode WCAG 2.1 A/AA accessibility
     await page.evaluate(() => {
