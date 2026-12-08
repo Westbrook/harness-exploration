@@ -1,6 +1,7 @@
 import "@en-reve/elements/define/badge.js";
 import "@en-reve/elements/define/button.js";
 import "@en-reve/elements/define/card.js";
+import "@en-reve/elements/define/icon.js";
 import "@en-reve/elements/define/select.js";
 import "@en-reve/elements/define/select-option.js";
 import "@en-reve/elements/define/switch.js";
@@ -317,22 +318,10 @@ export class HarnessComponentCard extends LitElement {
               aria-expanded=${String(!this.collapsed)}
               @click=${this.#toggleCollapse}
             >
-              <svg
+              <en-icon
+                name="chevron-down"
                 class=${this.collapsed ? "caret collapsed" : "caret"}
-                width="14"
-                height="14"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-              >
-                <path
-                  d="M4.5 6l3.5 4 3.5-4"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+              ></en-icon>
               <span class="sr-only">
                 ${this.collapsed ? `Expand ${meta.label}` : `Collapse ${meta.label}`}
               </span>
