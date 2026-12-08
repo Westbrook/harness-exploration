@@ -39,6 +39,23 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
     await expect(page.locator('[data-component-card="skills"]')).toContainText("release-notes");
     await expect(page.locator('[data-component-card="scripts"]')).toContainText("word_stats.py");
 
+    // Test compact Collapse all -> Expand individual card -> Expand all
+    await page.getByRole("button", { name: "Collapse all" }).click();
+    await expect(page.locator('[data-component-card="plugins"]')).toHaveAttribute(
+      "data-collapsed",
+      "true",
+    );
+    await page
+      .locator('[data-component-card="plugins"]')
+      .getByRole("button", { name: "Expand" })
+      .click();
+    await expect(page.locator('[data-component-card="plugins"]')).toHaveAttribute(
+      "data-collapsed",
+      "false",
+    );
+    await page.getByRole("button", { name: "Collapse all" }).click();
+    await page.getByRole("button", { name: "Expand all" }).click();
+
     // Expand trace on plugins card
     const pluginsCard = page.locator('[data-component-card="plugins"]');
     await pluginsCard.getByRole("button", { name: "Inspect trace" }).click();

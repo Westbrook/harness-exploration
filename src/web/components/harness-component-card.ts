@@ -28,6 +28,7 @@ export class HarnessComponentCard extends LitElement {
     snapshot: { attribute: false },
     canReplay: { type: Boolean },
     busy: { type: Boolean },
+    collapsed: { type: Boolean },
     expanded: { state: true },
     editing: { state: true },
     selectedFilePath: { state: true },
@@ -55,9 +56,21 @@ export class HarnessComponentCard extends LitElement {
     .title-group {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
       min-width: 0;
       flex-wrap: wrap;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .compact-stats {
+      font-size: 0.78rem;
+      color: var(--en-color-text-muted);
     }
 
     .title {
@@ -160,6 +173,7 @@ export class HarnessComponentCard extends LitElement {
   snapshot: SnapshotWithFiles | null = null;
   canReplay = false;
   busy = false;
+  collapsed = false;
   expanded = false;
   editing = false;
   selectedFilePath = "";
@@ -167,6 +181,21 @@ export class HarnessComponentCard extends LitElement {
 
   #getFiles(): Array<{ relPath: string; content: string }> {
     return this.snapshot?.files[this.componentKey] ?? [];
+  }
+
+  #toggleCollapse(): void {
+    const next = !this.collapsed;
+    this.collapsed = next;
+    this.dispatchEvent(
+      new CustomEvent<{ componentKey: ComponentKey; collapsed: boolean }>(
+        "harness-toggle-collapse",
+        {
+          detail: { componentKey: this.componentKey, collapsed: next },
+          bubbles: true,
+          composed: true,
+        },
+      ),
+    );
   }
 
   #openEditor(): void {
@@ -247,134 +276,167 @@ export class HarnessComponentCard extends LitElement {
     const files = this.#getFiles();
 
     return html`
-      <en-card data-component-card=${this.componentKey}>
+      <en-card data-component-card=${this.componentKey} data-collapsed=${String(this.collapsed)}>
         <div slot="header" class="header-row">
           <div class="title-group">
+            <en-button
+              size="sm"
+              aria-expanded=${String(!this.collapsed)}
+              @click=${this.#toggleCollapse}
+            >
+              ${this.collapsed ? "Expand" : "Collapse"}
+            </en-button>
             <en-badge>${meta.slot}</en-badge>
             <h3 class="title">${meta.label}</h3>
             <en-badge data-status=${status}>${status}</en-badge>
+            ${
+              this.collapsed
+                ? html`<span class="compact-stats">~${attr?.approxTokens ?? 0} tok · ${attr?.eventCount ?? 0} evt</span>`
+                : nothing
+            }
             ${attr?.truncated ? html`<en-badge>truncated</en-badge>` : nothing}
             ${attr?.deltaSummary ? html`<en-badge>${attr.deltaSummary}</en-badge>` : nothing}
           </div>
-          <en-switch
-            label=${`Enable ${meta.label}`}
-            ?checked=${enabled}
-            ?disabled=${this.busy}
-            @en-change=${this.#onToggleAblation}
-          ></en-switch>
-        </div>
-
-        <p class="role-summary">${meta.roleSummary}</p>
-
-        <div class="meta-row">
-          <span><strong>Tokens:</strong> ~${attr?.approxTokens ?? 0}</span>
-          <span><strong>Events:</strong> ${attr?.eventCount ?? 0}</span>
-          <span><strong>Files:</strong> ${files.length}</span>
+          <div class="header-controls">
+            <en-switch
+              label=${`Enable ${meta.label}`}
+              ?checked=${enabled}
+              ?disabled=${this.busy}
+              @en-change=${this.#onToggleAblation}
+            ></en-switch>
+          </div>
         </div>
 
         ${
-          attr && (attr.offered.length > 0 || attr.invoked.length > 0)
-            ? html`
-                <div class="offered-list">
-                  <strong>Offered:</strong> ${attr.offered.join(", ") || "none"} |
-                  <strong>Invoked:</strong> ${attr.invoked.join(", ") || "none"}
+          this.collapsed
+            ? nothing
+            : html`
+                <p class="role-summary">${meta.roleSummary}</p>
+
+                <div class="meta-row">
+                  <span><strong>Tokens:</strong> ~${attr?.approxTokens ?? 0}</span>
+                  <span><strong>Events:</strong> ${attr?.eventCount ?? 0}</span>
+                  <span><strong>Files:</strong> ${files.length}</span>
                 </div>
-              `
-            : nothing
-        }
 
-        <div class="actions">
-          <en-button
-            size="sm"
-            aria-expanded=${String(this.expanded)}
-            @click=${() => {
-              this.expanded = !this.expanded;
-            }}
-          >
-            ${this.expanded ? "Hide trace" : "Inspect trace"}
-          </en-button>
+                ${
+                  attr && (attr.offered.length > 0 || attr.invoked.length > 0)
+                    ? html`
+                        <div class="offered-list">
+                          <strong>Offered:</strong> ${attr.offered.join(", ") || "none"} |
+                          <strong>Invoked:</strong> ${attr.invoked.join(", ") || "none"}
+                        </div>
+                      `
+                    : nothing
+                }
 
-          <en-button size="sm" ?disabled=${this.busy} @click=${this.#openEditor}>
-            ${this.editing ? "Close editor" : "Edit & fork"}
-          </en-button>
-
-          ${
-            this.componentKey === "memory"
-              ? html`
-                  <en-button size="sm" ?disabled=${this.busy} @click=${this.#emitSaveMemory}>
-                    Save memory as snapshot
+                <div class="actions">
+                  <en-button
+                    size="sm"
+                    aria-expanded=${String(this.expanded)}
+                    @click=${() => {
+                      this.expanded = !this.expanded;
+                    }}
+                  >
+                    ${this.expanded ? "Hide trace" : "Inspect trace"}
                   </en-button>
-                `
-              : nothing
-          }
-        </div>
 
-        ${
-          this.expanded
-            ? html`
-                <div class="trace-box" role="region" aria-label=${`${meta.label} turn trace`}>
+                  <en-button
+                    size="sm"
+                    aria-expanded=${String(this.editing)}
+                    @click=${this.#openEditor}
+                  >
+                    ${this.editing ? "Close editor" : "Edit & fork"}
+                  </en-button>
+
                   ${
-                    attr && attr.steps.length > 0
-                      ? attr.steps.map(
-                          (step) => html`
-                            <div class="step-item">
-                              <div class="step-header">
-                                <span>Step: ${step.stepId}</span>
-                                <span>~${step.approxTokens} tok · ${step.eventTypes.join(", ")}</span>
-                              </div>
-                              <pre>${step.preview}</pre>
-                            </div>
-                          `,
-                        )
-                      : html`<p class="role-summary">No activity recorded for this component yet.</p>`
+                    this.componentKey === "memory"
+                      ? html`
+                          <en-button size="sm" ?disabled=${this.busy} @click=${this.#emitSaveMemory}>
+                            Save memory as snapshot
+                          </en-button>
+                        `
+                      : nothing
                   }
                 </div>
-              `
-            : nothing
-        }
 
-        ${
-          this.editing
-            ? html`
-                <div class="editor-box" role="region" aria-label=${`Edit ${meta.label}`}>
-                  <div class="file-row">
-                    ${
-                      files.length > 1
-                        ? html`
-                            <en-select
-                              label="File"
+                ${
+                  this.expanded
+                    ? html`
+                        <div class="trace-box" role="region" aria-label=${`${meta.label} turn trace`}>
+                          ${
+                            attr && attr.steps.length > 0
+                              ? attr.steps.map(
+                                  (step) => html`
+                                    <div class="step-item">
+                                      <div class="step-header">
+                                        <span>Step: ${step.stepId}</span>
+                                        <span>~${step.approxTokens} tok · ${step.eventTypes.join(", ")}</span>
+                                      </div>
+                                      <pre>${step.preview}</pre>
+                                    </div>
+                                  `,
+                                )
+                              : html`<p class="role-summary">No activity recorded for this component yet.</p>`
+                          }
+                        </div>
+                      `
+                    : nothing
+                }
+
+                ${
+                  this.editing
+                    ? html`
+                        <div class="editor-box" role="region" aria-label=${`Edit ${meta.label}`}>
+                          <div class="file-row">
+                            ${
+                              files.length > 1
+                                ? html`
+                                    <en-select
+                                      label="File"
+                                      size="sm"
+                                      .value=${this.selectedFilePath}
+                                      @en-change=${this.#onFileSelect}
+                                    >
+                                      ${files.map(
+                                        (f) => html`
+                                          <en-select-option value=${f.relPath}>${f.relPath}</en-select-option>
+                                        `,
+                                      )}
+                                    </en-select>
+                                  `
+                                : html`<span><strong>File:</strong> <code>${this.selectedFilePath}</code></span>`
+                            }
+                          </div>
+                          <en-textarea
+                            label=${`${meta.label} content`}
+                            rows="6"
+                            .value=${this.draftContent}
+                            @en-input=${this.#onDraftInput}
+                            @en-change=${this.#onDraftInput}
+                          ></en-textarea>
+                          <div class="actions">
+                            <en-button
                               size="sm"
-                              .value=${this.selectedFilePath}
-                              @en-change=${this.#onFileSelect}
+                              variant="primary"
+                              ?disabled=${this.busy}
+                              @click=${() => this.#emitFork(true)}
                             >
-                              ${files.map(
-                                (f) => html`
-                                  <en-select-option value=${f.relPath}>${f.relPath}</en-select-option>
-                                `,
-                              )}
-                            </en-select>
-                          `
-                        : html`<span><strong>File:</strong> <code>${this.selectedFilePath}</code></span>`
-                    }
-                  </div>
-                  <en-textarea
-                    label=${`${meta.label} content`}
-                    rows="6"
-                    .value=${this.draftContent}
-                    @en-input=${this.#onDraftInput}
-                    @en-change=${this.#onDraftInput}
-                  ></en-textarea>
-                  <div class="actions">
-                    <en-button size="sm" variant="primary" @click=${() => this.#emitFork(true)}>
-                      ${this.canReplay ? "Fork snapshot & replay prompt" : "Fork snapshot"}
-                    </en-button>
-                    <en-button size="sm" @click=${() => this.#emitFork(false)}>
-                      Save fork only
-                    </en-button>
-                  </div>
-                </div>
+                              ${this.canReplay ? "Fork snapshot & replay prompt" : "Fork snapshot"}
+                            </en-button>
+                            <en-button
+                              size="sm"
+                              ?disabled=${this.busy}
+                              @click=${() => this.#emitFork(false)}
+                            >
+                              Save fork only
+                            </en-button>
+                          </div>
+                        </div>
+                      `
+                    : nothing
+                }
               `
-            : nothing
         }
       </en-card>
     `;

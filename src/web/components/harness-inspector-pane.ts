@@ -1,12 +1,14 @@
 import "@en-reve/elements/define/badge.js";
+import "@en-reve/elements/define/button.js";
 import { css, html, LitElement } from "lit";
-import { COMPONENT_KEYS } from "../../shared/types.js";
+import { COMPONENT_KEYS, type ComponentKey } from "../../shared/types.js";
 import type { RunStore } from "../state/run-store.js";
 import "./harness-component-card.js";
 
 export class HarnessInspectorPane extends LitElement {
   static properties = {
     store: { attribute: false },
+    collapsedKeys: { state: true },
   };
 
   static styles = css`
@@ -27,6 +29,7 @@ export class HarnessInspectorPane extends LitElement {
       flex-wrap: wrap;
       gap: 0.5rem;
       align-items: center;
+      justify-content: space-between;
       padding: 0.6rem 0.75rem;
       border-radius: var(--en-surface-radius, 8px);
       border: 1px solid var(--en-surface-border-color);
@@ -35,14 +38,22 @@ export class HarnessInspectorPane extends LitElement {
       font-size: 0.82rem;
     }
 
+    .metrics-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
     .cards {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 0.75rem;
+      gap: 0.6rem;
     }
   `;
 
   store: RunStore | null = null;
+  collapsedKeys: ComponentKey[] = [];
   #unsubscribe: (() => void) | null = null;
 
   override connectedCallback(): void {
@@ -67,6 +78,24 @@ export class HarnessInspectorPane extends LitElement {
     this.#unsubscribe = this.store ? this.store.subscribe(() => this.requestUpdate()) : null;
   }
 
+  #onToggleCardCollapse(e: CustomEvent<{ componentKey: ComponentKey; collapsed: boolean }>): void {
+    const next = new Set(this.collapsedKeys);
+    if (e.detail.collapsed) {
+      next.add(e.detail.componentKey);
+    } else {
+      next.delete(e.detail.componentKey);
+    }
+    this.collapsedKeys = Array.from(next);
+  }
+
+  #toggleAll(): void {
+    if (this.collapsedKeys.length === COMPONENT_KEYS.length) {
+      this.collapsedKeys = [];
+    } else {
+      this.collapsedKeys = [...COMPONENT_KEYS];
+    }
+  }
+
   override render() {
     const store = this.store;
     if (!store) {
@@ -78,16 +107,25 @@ export class HarnessInspectorPane extends LitElement {
     const run = store.run.get();
     const busy = store.busy.get();
     const canReplay = store.lastUserMessage !== null;
+    const allCollapsed = this.collapsedKeys.length === COMPONENT_KEYS.length;
 
     return html`
-      <section aria-label="8-Component Inspector">
+      <section
+        aria-label="8-Component Inspector"
+        @harness-toggle-collapse=${this.#onToggleCardCollapse}
+      >
         <div class="metrics-bar" role="status">
-          <strong>Inspector Metrics:</strong>
-          <en-badge>est prompt: ~${metrics.totalApproxTokens} tok</en-badge>
-          <en-badge>actual prompt: ${metrics.actualPromptEvalCount} tok</en-badge>
-          <en-badge>eval: ${metrics.actualEvalCount} tok</en-badge>
-          <en-badge>num_ctx: ${run?.config.numCtx ?? 0}</en-badge>
-          ${metrics.doneReason ? html`<en-badge>done: ${metrics.doneReason}</en-badge>` : ""}
+          <div class="metrics-badges">
+            <strong>Inspector Metrics:</strong>
+            <en-badge>est prompt: ~${metrics.totalApproxTokens} tok</en-badge>
+            <en-badge>actual prompt: ${metrics.actualPromptEvalCount} tok</en-badge>
+            <en-badge>eval: ${metrics.actualEvalCount} tok</en-badge>
+            <en-badge>num_ctx: ${run?.config.numCtx ?? 0}</en-badge>
+            ${metrics.doneReason ? html`<en-badge>done: ${metrics.doneReason}</en-badge>` : ""}
+          </div>
+          <en-button size="sm" @click=${this.#toggleAll}>
+            ${allCollapsed ? "Expand all" : "Collapse all"}
+          </en-button>
         </div>
 
         <div class="cards">
@@ -99,6 +137,7 @@ export class HarnessInspectorPane extends LitElement {
                 .snapshot=${snap}
                 .canReplay=${canReplay}
                 .busy=${busy}
+                .collapsed=${this.collapsedKeys.includes(key)}
               ></harness-component-card>
             `,
           )}
