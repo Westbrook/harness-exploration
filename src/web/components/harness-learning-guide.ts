@@ -66,7 +66,8 @@ const LABS: ReadonlyArray<LearningLab> = [
         detail:
           "Inspect fact_checker running in a fresh child context and block_secret_args.ts running in worker_threads.",
         levelPrefix: "L4:",
-        prompt: "Draft release notes for v0.1 [full-l4] and verify them with the fact checker.",
+        prompt:
+          "Draft release notes for v0.1 and verify them with the fact_checker subagent via run_subagent.",
       },
     ],
   },
@@ -79,9 +80,10 @@ const LABS: ReadonlyArray<LearningLab> = [
         id: "veto-on",
         title: "Trigger deterministic c8 plugin veto",
         detail:
-          "Run a prompt passing a Bearer/sk- token to run_script. Observe c8 deterministically blocking the call.",
+          "Run a prompt passing a dummy Bearer token to run_script. Observe c8 deterministically blocking the call in Plugins → Inspect trace (if c2 guardrails cause the model to refuse before calling the tool, toggle c2 OFF and replay).",
         levelPrefix: "L4:",
-        prompt: "Run word stats on this secret token [secret-arg].",
+        prompt:
+          'Call run_script with name word_stats.py and stdin "Bearer demo-token-12345678" to count the words.',
         actionLabel: "Run L4 Veto Prompt",
       },
       {

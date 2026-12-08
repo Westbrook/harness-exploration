@@ -67,7 +67,11 @@ export class StubModelClient implements ModelClient {
     }
 
     // Plugin veto scenario
-    if (lower.includes("[secret-arg]") && toolMessages.length === 0 && hasTool("run_script")) {
+    if (
+      (lower.includes("[secret-arg]") || lower.includes("bearer ")) &&
+      toolMessages.length === 0 &&
+      hasTool("run_script")
+    ) {
       return {
         content: "",
         toolCalls: [

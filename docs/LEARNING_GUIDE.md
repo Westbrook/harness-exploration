@@ -21,7 +21,7 @@ Switch snapshots in the **Snapshot** selector and run each level's starter promp
 Isolate individual components by toggling or editing one variable at a time:
 
 1. **Soft prompt guardrails (`c2`) vs. deterministic plugins (`c8`):**
-   - On `L4`, run the `L4-veto` starter prompt (`[secret-arg]`). Watch `c8` (`block_secret_args.ts`) deterministically veto the tool call.
+   - On `L4`, run the `L4-veto` starter prompt (passing the dummy `Bearer demo-token-12345678` to `run_script`). Watch `c8` (`block_secret_args.ts`) deterministically veto the tool call in **Plugins → Inspect trace** (if your local model obeys `c2` guardrails and refuses before calling the tool, toggle **c2 Guardrails** OFF and replay).
    - Toggle **Enable Plugins** OFF on `c8` (forks a snapshot and replays the prompt), then compare the two runs in **Run History**. This demonstrates why `c8` is the only layer the model cannot skip.
 2. **Test `c4` (`tool_guidance`) on a local model:**
    - Toggle **Enable Tool Guidance** OFF on `L3` or `L4` and replay a multi-tool prompt. Watch whether tool selection or argument formatting degrades (`tool_call_invalid` events are dual-tagged on `tool_guidance` and the target tool's component).

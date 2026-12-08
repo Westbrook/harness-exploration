@@ -31,14 +31,14 @@
     "level": "L4",
     "snapshotName": "L4: Full 8-Component Harness",
     "title": "Exercise all 8 components including subagent (c5) & plugin (c8)",
-    "prompt": "Draft release notes for v0.1 [full-l4] and verify them with the fact checker.",
+    "prompt": "Draft release notes for v0.1 and verify them with the fact_checker subagent via run_subagent.",
     "expectedComponents": ["system_prompt", "guardrails", "memory", "tool_guidance", "subagents", "skills", "scripts", "plugins"]
   },
   {
     "level": "L4-veto",
     "snapshotName": "L4: Full 8-Component Harness",
     "title": "Trigger deterministic c8 plugin veto",
-    "prompt": "Run word stats on this secret token [secret-arg].",
+    "prompt": "Call run_script with name word_stats.py and stdin \"Bearer demo-token-12345678\" to count the words.",
     "expectedComponents": ["plugins", "scripts"]
   }
 ]
