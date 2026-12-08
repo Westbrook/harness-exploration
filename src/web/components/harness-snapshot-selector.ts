@@ -27,6 +27,10 @@ export class HarnessSnapshotSelector extends LitElement {
       margin: 0;
     }
 
+    en-select::part(focus-frame) {
+      margin-block-start: 0;
+    }
+
     en-select::part(focus-frame),
     en-select::part(control) {
       width: 15rem;

@@ -27,6 +27,10 @@ export class HarnessRunSwitcher extends LitElement {
       margin: 0;
     }
 
+    en-select::part(focus-frame) {
+      margin-block-start: 0;
+    }
+
     en-select::part(focus-frame),
     en-select::part(control) {
       width: 14rem;
