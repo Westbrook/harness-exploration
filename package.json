@@ -32,6 +32,7 @@
     "@en-reve/tokens": "file:vendor/en-reve/en-reve-tokens-0.1.0.tgz",
     "better-sqlite3": "latest",
     "lit": "latest",
+    "marked": "^18.4.1",
     "ollama": "latest",
     "signal-polyfill": "latest",
     "signal-utils": "latest"

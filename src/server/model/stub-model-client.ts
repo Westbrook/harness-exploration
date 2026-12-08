@@ -215,13 +215,14 @@ export class StubModelClient implements ModelClient {
     }
 
     const activeGuardrails = systemMsg.includes("[c2:guardrails]");
-    const summaryParts = [
-      `Stub response to "${lastUser.slice(0, 60)}"`,
-      `guardrails=${activeGuardrails ? "on" : "off"}`,
-      `tools_used=${toolMessages.length}`,
-    ];
+    const content = [
+      `**Stub response** to \`${lastUser.replace(/\s+/g, " ").slice(0, 60)}\``,
+      "",
+      `- **guardrails:** \`${activeGuardrails ? "on" : "off"}\``,
+      `- **tools_used:** \`${toolMessages.length}\``,
+    ].join("\n");
     return {
-      content: summaryParts.join(" | "),
+      content,
       toolCalls: [],
       metrics: {
         loadDurationNs: 1_000_000,

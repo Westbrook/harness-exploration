@@ -6,12 +6,14 @@ import "@en-reve/elements/define/toolbar.js";
 import { css, html, LitElement, nothing } from "lit";
 import type { StarterPromptEntry } from "../../shared/types.js";
 import type { RunStore } from "../state/run-store.js";
+import "./harness-markdown.js";
 
 export class HarnessChatPane extends LitElement {
   static properties = {
     store: { attribute: false },
     starterPrompts: { attribute: false },
     draft: { state: true },
+    previewMode: { state: true },
   };
 
   static styles = css`
@@ -62,6 +64,16 @@ export class HarnessChatPane extends LitElement {
       width: 100%;
     }
 
+    .markdown-preview {
+      min-height: 4.5rem;
+      max-height: 12rem;
+      overflow-y: auto;
+      padding: 0.65rem 0.75rem;
+      border-radius: var(--en-surface-radius, 6px);
+      border: 1px solid var(--en-surface-border-color);
+      background: var(--en-color-surface);
+    }
+
     .composer-actions {
       display: flex;
       gap: 0.5rem;
@@ -86,6 +98,7 @@ export class HarnessChatPane extends LitElement {
   store: RunStore | null = null;
   starterPrompts: StarterPromptEntry[] = [];
   draft = "";
+  previewMode = false;
   #unsubscribe: (() => void) | null = null;
 
   override connectedCallback(): void {
@@ -116,6 +129,7 @@ export class HarnessChatPane extends LitElement {
       return;
     }
     this.draft = "";
+    this.previewMode = false;
     await this.store.sendMessage(text);
   }
 
@@ -181,7 +195,13 @@ export class HarnessChatPane extends LitElement {
             : nothing
         }
 
-        <div class="messages" role="log" aria-live="polite" aria-label="Conversation transcript">
+        <div
+          class="messages"
+          role="log"
+          tabindex="0"
+          aria-live="polite"
+          aria-label="Conversation transcript"
+        >
           ${
             turns.length === 0
               ? html`
@@ -193,13 +213,13 @@ export class HarnessChatPane extends LitElement {
               : turns.map(
                   (turn) => html`
                     <en-chat-message author="You" outgoing>
-                      ${turn.userMessage}
+                      <harness-markdown .content=${turn.userMessage}></harness-markdown>
                     </en-chat-message>
                     ${
                       turn.assistantMessage
                         ? html`
                             <en-chat-message author="Agent">
-                              ${turn.assistantMessage}
+                              <harness-markdown .content=${turn.assistantMessage}></harness-markdown>
                             </en-chat-message>
                           `
                         : html`
@@ -237,27 +257,55 @@ export class HarnessChatPane extends LitElement {
         }
 
         <div class="composer">
-          <en-textarea
-            id="chat-prompt-input"
-            label="Prompt"
-            placeholder="Ask the agent something to inspect all 8 harness components..."
-            rows="3"
-            .value=${this.draft}
-            ?disabled=${busy}
-            @en-input=${this.#onPromptInput}
-            @en-change=${this.#onPromptInput}
-            @keydown=${(e: KeyboardEvent) => {
-              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                void this.#submit();
-              }
-            }}
-          ></en-textarea>
+          ${
+            this.previewMode
+              ? html`
+                  <div
+                    class="markdown-preview"
+                    role="region"
+                    tabindex="0"
+                    aria-label="Markdown prompt preview"
+                  >
+                    ${
+                      this.draft.trim()
+                        ? html`<harness-markdown .content=${this.draft}></harness-markdown>`
+                        : html`<p class="empty-state" style="margin:0;">Nothing to preview yet.</p>`
+                    }
+                  </div>
+                `
+              : html`
+                  <en-textarea
+                    id="chat-prompt-input"
+                    label="Prompt (Markdown supported)"
+                    placeholder="Write a prompt using Markdown (headings, lists, code blocks)... Cmd/Ctrl+Enter to send."
+                    rows="3"
+                    .value=${this.draft}
+                    ?disabled=${busy}
+                    @en-input=${this.#onPromptInput}
+                    @en-change=${this.#onPromptInput}
+                    @keydown=${(e: KeyboardEvent) => {
+                      if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                        e.preventDefault();
+                        void this.#submit();
+                      }
+                    }}
+                  ></en-textarea>
+                `
+          }
 
           <div class="composer-actions">
             <en-toolbar label="Run controls">
               <en-button size="sm" @click=${this.#emitClearAndRetry}>
                 Clear &amp; Retry
+              </en-button>
+              <en-button
+                size="sm"
+                aria-pressed=${String(this.previewMode)}
+                @click=${() => {
+                  this.previewMode = !this.previewMode;
+                }}
+              >
+                ${this.previewMode ? "Edit Prompt" : "Preview Markdown"}
               </en-button>
               ${
                 busy

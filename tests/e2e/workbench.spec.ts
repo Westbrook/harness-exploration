@@ -55,11 +55,30 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
       timeout: 10_000,
     });
 
-    // Test Clear & Retry creates a clean run
+    // Test Clear & Retry creates a clean run, then send a Markdown prompt with Preview toggle
     await page.getByRole("button", { name: "Clear & Retry" }).click();
     await expect(page.getByText("Send a prompt or pick a starter prompt below")).toBeVisible({
       timeout: 5_000,
     });
+
+    const promptTextarea = page.locator("#chat-prompt-input textarea");
+    await promptTextarea.fill("## Markdown Prompt\n\nCheck **bold** and `inline_code`.");
+    await page.getByRole("button", { name: "Preview Markdown" }).click();
+    await expect(
+      page.getByRole("region", { name: "Markdown prompt preview" }).locator("h2"),
+    ).toHaveText("Markdown Prompt");
+    await page.getByRole("button", { name: "Send" }).click();
+
+    await expect(page.locator("en-chat-message").first().locator("harness-markdown h2")).toHaveText(
+      "Markdown Prompt",
+      { timeout: 10_000 },
+    );
+    await expect(
+      page.locator("en-chat-message").first().locator("harness-markdown code"),
+    ).toHaveText("inline_code");
+    await expect(
+      page.locator("en-chat-message").last().locator("harness-markdown strong").first(),
+    ).toHaveText("Stub response");
 
     // Verify Light mode accessibility
     await page.evaluate(() => {
