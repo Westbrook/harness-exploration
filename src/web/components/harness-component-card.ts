@@ -46,10 +46,6 @@ export class HarnessComponentCard extends LitElement {
       width: 100%;
     }
 
-    en-card[data-collapsed="true"] {
-      --en-surface-padding: var(--en-space-3, 0.75rem) var(--en-space-4, 1rem);
-    }
-
     en-card[data-collapsed="true"]::part(content) {
       display: none;
     }
