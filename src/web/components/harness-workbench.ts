@@ -33,7 +33,8 @@ export class HarnessWorkbench extends LitElement {
     :host {
       display: flex;
       flex-direction: column;
-      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
       box-sizing: border-box;
       background: var(--en-color-canvas);
       color: var(--en-color-text);
@@ -84,6 +85,7 @@ export class HarnessWorkbench extends LitElement {
     main {
       flex: 1;
       min-height: 0;
+      overflow: hidden;
       box-sizing: border-box;
     }
   `;

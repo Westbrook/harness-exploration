@@ -78,6 +78,10 @@ export class HarnessComponentCard extends LitElement {
       color: var(--en-color-text-muted);
     }
 
+    en-button[icon-only]::part(control) {
+      position: relative;
+    }
+
     .caret {
       transition: transform 150ms ease;
     }

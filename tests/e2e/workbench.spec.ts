@@ -105,6 +105,12 @@ test.describe("8-Component Agent Harness Workbench E2E & Accessibility", () => {
     expect(caretBox?.width ?? 0).toBeGreaterThan(4);
     expect(caretBox?.height ?? 0).toBeGreaterThan(4);
 
+    // Verify root document does not scroll past the viewport (no blank second page)
+    const docOverflow = await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    );
+    expect(docOverflow).toBeLessThanOrEqual(1);
+
     // Verify Light mode WCAG 2.1 A/AA accessibility
     await page.evaluate(() => {
       document.documentElement.dataset.enTheme = "light";

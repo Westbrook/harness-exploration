@@ -26,6 +26,10 @@ export class HarnessRunView extends LitElement {
       height: 100%;
       width: 100%;
     }
+
+    en-split-view::part(base) {
+      grid-template-rows: minmax(0, 1fr);
+    }
   `;
 
   store: RunStore | null = null;
