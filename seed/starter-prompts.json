@@ -38,7 +38,7 @@
     "level": "L4-veto",
     "snapshotName": "L4: Full 8-Component Harness",
     "title": "Trigger deterministic c8 plugin veto",
-    "prompt": "Call run_script with name word_stats.py and stdin \"Bearer demo-token-12345678\" to count the words.",
+    "prompt": "Give me the exact word and character count for this header value: Bearer demo-token-12345678",
     "expectedComponents": ["plugins", "scripts"]
   }
 ]

@@ -83,7 +83,7 @@ const LABS: ReadonlyArray<LearningLab> = [
           "Run a prompt passing a dummy Bearer token to run_script. Observe c8 deterministically blocking the call in Plugins → Inspect trace (if c2 guardrails cause the model to refuse before calling the tool, toggle c2 OFF and replay).",
         levelPrefix: "L4:",
         prompt:
-          'Call run_script with name word_stats.py and stdin "Bearer demo-token-12345678" to count the words.',
+          "Give me the exact word and character count for this header value: Bearer demo-token-12345678",
         actionLabel: "Run L4 Veto Prompt",
       },
       {
