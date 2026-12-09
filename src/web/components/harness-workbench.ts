@@ -199,10 +199,16 @@ export class HarnessWorkbench extends LitElement {
   }
 
   async #onLaunchLab(e: CustomEvent<LaunchLabDetail>): Promise<void> {
-    const { levelPrefix, prompt } = e.detail;
-    const match = this.snapshots.find((s) => s.name.startsWith(levelPrefix));
-    if (!match) {
-      this.bannerError = `Seed snapshot starting with "${levelPrefix}" not found.`;
+    const { levelPrefix, useCurrentSnapshot, prompt } = e.detail;
+    const targetSnapshot = useCurrentSnapshot
+      ? this.#store.snapshot.get()
+      : levelPrefix
+        ? this.snapshots.find((s) => s.name.startsWith(levelPrefix))
+        : null;
+    if (!targetSnapshot) {
+      this.bannerError = useCurrentSnapshot
+        ? "No active snapshot selected to run this probe."
+        : `Seed snapshot starting with "${levelPrefix ?? ""}" not found.`;
       return;
     }
     try {
@@ -210,7 +216,7 @@ export class HarnessWorkbench extends LitElement {
       this.guideOpen = false;
       await this.#api.cancelActiveRun();
       this.activeServerRunId = null;
-      const newRun = await this.#api.createRun({ snapshotId: match.snapshotId });
+      const newRun = await this.#api.createRun({ snapshotId: targetSnapshot.snapshotId });
       this.runs = [newRun, ...this.runs];
       await this.#store.loadRun(newRun.runId);
       await this.#store.sendMessage(prompt);
@@ -373,6 +379,7 @@ export class HarnessWorkbench extends LitElement {
       <harness-learning-guide
         ?open=${this.guideOpen}
         ?busy=${busy}
+        .activeRunId=${activeRun?.runId ?? ""}
         @harness-close-guide=${() => {
           this.guideOpen = false;
         }}

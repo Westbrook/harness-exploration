@@ -11,7 +11,9 @@ interface LearningStep {
   title: string;
   detail: string;
   levelPrefix?: string;
+  useCurrentSnapshot?: boolean;
   prompt?: string;
+  copyRunPathSuffix?: string;
   actionLabel?: string;
 }
 
@@ -110,12 +112,16 @@ const LABS: ReadonlyArray<LearningLab> = [
         title: "Compare tree/ vs. delta/ on disk",
         detail:
           "Open data/runs/<run_id>/tree/ (read-only OPENCODE_SURFACE) and delta/ (writable LongTermMEMORY.md + script workspace).",
+        copyRunPathSuffix: "",
+        actionLabel: "Copy active run folder path",
       },
       {
         id: "trajectory",
         title: "Read trajectory.jsonl",
         detail:
           "Inspect the redacted JSONL stream emitted by TurnEngine and correlate step_id / parent_step_id with the inspector cards.",
+        copyRunPathSuffix: "trajectory.jsonl",
+        actionLabel: "Copy trajectory.jsonl path",
       },
     ],
   },
@@ -130,12 +136,19 @@ const LABS: ReadonlyArray<LearningLab> = [
         title: "Propose & Probe: compare c2 vs. c4 placement",
         detail:
           "On an L4 multi-step prompt where fact_checker is skipped, fork two candidates: Candidate A adding a completion rule to c2 (guardrails.md) vs. Candidate B tightening sequencing in c4 (tool_guidance.md). Replay and compare Offered vs. Invoked.",
+        levelPrefix: "L4:",
+        prompt:
+          "Draft release notes for v0.1 and verify them with the fact_checker subagent via run_subagent.",
+        actionLabel: "Load L4 Baseline & Run Prompt",
       },
       {
         id: "restraint-ablate",
         title: "Probe restraint & test c4 ablation leakage",
         detail:
           'Send a simple no-tool prompt (e.g., "Explain in two sentences what an agent harness does.") on each candidate to check for tool spam/wasted tokens, then toggle c4 OFF to see if tool policy in c2 leaks across c4 ablations.',
+        useCurrentSnapshot: true,
+        prompt: "Explain in two sentences what an agent harness does.",
+        actionLabel: "Run Restraint Prompt on Current Snapshot",
       },
       {
         id: "compose",
@@ -150,7 +163,8 @@ const LABS: ReadonlyArray<LearningLab> = [
 const STORAGE_KEY = "harness-learning-progress-v1";
 
 export interface LaunchLabDetail {
-  levelPrefix: string;
+  levelPrefix?: string;
+  useCurrentSnapshot?: boolean;
   prompt: string;
 }
 
@@ -158,7 +172,9 @@ export class HarnessLearningGuide extends LitElement {
   static properties = {
     open: { type: Boolean },
     busy: { type: Boolean },
+    activeRunId: { type: String },
     completedIds: { state: true },
+    copiedStepId: { state: true },
   };
 
   static styles = css`
@@ -201,13 +217,24 @@ export class HarnessLearningGuide extends LitElement {
     .step-actions {
       margin-left: 1.75rem;
       display: flex;
+      flex-wrap: wrap;
+      align-items: center;
       gap: 0.5rem;
+    }
+
+    .path-preview {
+      font-family: var(--en-font-code-family, ui-monospace, monospace);
+      font-size: 0.75rem;
+      color: var(--en-color-text-muted);
+      word-break: break-all;
     }
   `;
 
   open = false;
   busy = false;
+  activeRunId = "";
   completedIds: string[] = [];
+  copiedStepId: string | null = null;
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -243,14 +270,47 @@ export class HarnessLearningGuide extends LitElement {
     }
   }
 
-  #launchStep(levelPrefix: string, prompt: string): void {
+  #launchStep(step: LearningStep): void {
+    if (!step.prompt) {
+      return;
+    }
+    const detail: LaunchLabDetail = {
+      prompt: step.prompt,
+      ...(step.levelPrefix ? { levelPrefix: step.levelPrefix } : {}),
+      ...(step.useCurrentSnapshot ? { useCurrentSnapshot: true } : {}),
+    };
     this.dispatchEvent(
       new CustomEvent<LaunchLabDetail>("harness-launch-lab", {
-        detail: { levelPrefix, prompt },
+        detail,
         bubbles: true,
         composed: true,
       }),
     );
+  }
+
+  #formatRunPath(suffix: string): string {
+    const base = `data/runs/${this.activeRunId || "<run_id>"}/`;
+    return suffix ? `${base}${suffix}` : base;
+  }
+
+  async #copyRunPath(stepId: string, suffix: string): Promise<void> {
+    if (!this.activeRunId) {
+      return;
+    }
+    const targetPath = this.#formatRunPath(suffix);
+    if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(targetPath);
+        this.copiedStepId = stepId;
+        setTimeout(() => {
+          if (this.copiedStepId === stepId) {
+            this.copiedStepId = null;
+          }
+        }, 1500);
+      } catch {
+        // Ignore clipboard permission errors
+      }
+    }
   }
 
   #onSheetChange(e: Event): void {
@@ -294,6 +354,10 @@ export class HarnessLearningGuide extends LitElement {
                   <div class="step-list">
                     ${lab.steps.map((step) => {
                       const checked = this.completedIds.includes(step.id);
+                      const hasLauncher = Boolean(
+                        step.prompt && (step.levelPrefix || step.useCurrentSnapshot),
+                      );
+                      const hasCopyPath = step.copyRunPathSuffix !== undefined;
                       return html`
                         <div class="step-item">
                           <en-checkbox
@@ -306,17 +370,46 @@ export class HarnessLearningGuide extends LitElement {
                           ></en-checkbox>
                           <p class="step-detail">${step.detail}</p>
                           ${
-                            step.levelPrefix && step.prompt
+                            hasLauncher
                               ? html`
                                   <div class="step-actions">
                                     <en-button
                                       size="sm"
                                       ?disabled=${this.busy}
-                                      @click=${() =>
-                                        this.#launchStep(step.levelPrefix ?? "", step.prompt ?? "")}
+                                      @click=${() => this.#launchStep(step)}
                                     >
-                                      ${step.actionLabel ?? `Load ${step.levelPrefix.replace(":", "")} & Run Prompt`}
+                                      ${
+                                        step.actionLabel ??
+                                        `Load ${(step.levelPrefix ?? "").replace(":", "")} & Run Prompt`
+                                      }
                                     </en-button>
+                                  </div>
+                                `
+                              : ""
+                          }
+                          ${
+                            hasCopyPath
+                              ? html`
+                                  <div class="step-actions">
+                                    <en-button
+                                      size="sm"
+                                      variant="secondary"
+                                      ?disabled=${!this.activeRunId}
+                                      @click=${() =>
+                                        void this.#copyRunPath(
+                                          step.id,
+                                          step.copyRunPathSuffix ?? "",
+                                        )}
+                                    >
+                                      ${
+                                        this.copiedStepId === step.id
+                                          ? "Copied!"
+                                          : (step.actionLabel ?? "Copy path")
+                                      }
+                                    </en-button>
+                                    <code class="path-preview">
+                                      ${this.#formatRunPath(step.copyRunPathSuffix ?? "")}
+                                    </code>
                                   </div>
                                 `
                               : ""
