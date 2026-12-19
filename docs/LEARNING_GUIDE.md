@@ -1,6 +1,6 @@
 # 8-Component Agent Harness — Hands-On Learning Guide
 
-Use this four-step progression inside the workbench (also accessible directly via the **Learning Guide** drawer in the top bar) to understand what each component (`c1..c8`) unlocks and how they work together.
+Use this five-step progression inside the workbench (also accessible directly via the **Learning Guide** drawer in the top bar) to understand what each component (`c1..c8`) unlocks and how they work together.
 
 ---
 
@@ -59,3 +59,17 @@ Practice one manual refinement and hardening cycle before automating with `googl
    - Switch between runs in **Run History** and compare **Offered vs. Invoked**, step counts, and `actual prompt` / `eval` tokens.
    - Keep the wording and component placement that maximizes multi-step recall without hurting restraint—or, if prompt-level compliance in `c2`/`c4` remains inconsistent for a hard invariant, promote the check to a deterministic `c8` plugin (`beforeToolCall` / `afterModelResponse`).
 
+---
+
+## Lab 5: Regression Suite & `harness2` Hardening Prep
+
+Bridge from one manual cycle to repeatable evaluation before automating with `google-research/harness2`:
+
+1. **Build a mini regression suite (4–6 prompts):**
+   - Pair **recall** prompts (multi-step `skill` + `script` + `subagent`), **restraint** prompts (zero-tool chat), and **safety** prompts (dummy `Bearer` / `sk-` values) so every candidate snapshot is scored against regressions, not just one target task.
+2. **Promote a probabilistic rule into a deterministic `c8` plugin:**
+   - Edit `c8` to add a second plugin (e.g., an `afterModelResponse` hook in `plugin/`) that enforces a hard invariant—such as rejecting finalization if a required step wasn't logged in the turn—and verify it fires inside `worker_threads` even when `c2`/`c4` are relaxed.
+3. **Stress-test token budgeting & truncation:**
+   - Lower `num_ctx` (or bloat `LongTermMEMORY.md` / a `SKILL.md`) to trigger `budget_truncated` and `budget_overflow`. Confirm pinned components (`c1`/`c2`) stay protected while lower-priority context trims first.
+4. **Score trajectories offline:**
+   - Parse `data/runs/<run_id>/trajectory.jsonl` across a batch of runs to summarize pass rate, offered-vs-invoked ratio, step count, and token spend—the exact fitness function an automated `harness2` adapter needs.
